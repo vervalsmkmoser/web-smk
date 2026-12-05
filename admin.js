@@ -15,11 +15,12 @@ function renderNav(){
  const nav=$("moduleNav");nav.replaceChildren();
  const add=(label,action,active=false)=>{const b=document.createElement("button");b.textContent=label;b.className=active?"active":"";b.onclick=action;nav.append(b)};
  if(["super_admin","admin"].includes(currentRole))add("⚙ Profil & Identitas Sekolah",()=>showPanel("settings"),false);
+ if(["super_admin","admin","editor"].includes(currentRole))add("⌂ Beranda & Unggulan",()=>showPanel("home"),false);
  modules.forEach(([key,label])=>add("▦ "+label,()=>selectModule(key),key===activeModule));
  if(currentRole==="super_admin")add("♙ Manajemen Akun",()=>showPanel("accounts"),false);
  add("✉ Pesan & Pengaduan",()=>showPanel("messages"),false);
 }
-function showPanel(which){$("editorPanel").classList.toggle("hidden",which!=="editor");$("settingsPanel").classList.toggle("hidden",which!=="settings");$("messagesPanel").classList.toggle("hidden",which!=="messages");$("accountsPanel").classList.toggle("hidden",which!=="accounts");document.querySelectorAll("#moduleNav button").forEach(b=>b.classList.remove("active"));if(which==="settings")document.querySelector("#moduleNav button")?.classList.add("active");if(which==="messages")document.querySelector("#moduleNav button:last-child")?.classList.add("active");if(which==="messages")loadSubmissions();if(which==="accounts")loadAdmins()}
+function showPanel(which){$("editorPanel").classList.toggle("hidden",which!=="editor");$("settingsPanel").classList.toggle("hidden",which!=="settings");$("homePanel").classList.toggle("hidden",which!=="home");$("messagesPanel").classList.toggle("hidden",which!=="messages");$("accountsPanel").classList.toggle("hidden",which!=="accounts");document.querySelectorAll("#moduleNav button").forEach(b=>b.classList.remove("active"));if(which==="settings")document.querySelector("#moduleNav button")?.classList.add("active");if(which==="messages")document.querySelector("#moduleNav button:last-child")?.classList.add("active");if(which==="messages")loadSubmissions();if(which==="accounts")loadAdmins();if(which==="home")loadHomeFeatures()}
 async function selectModule(key){activeModule=key;renderNav();showPanel("editor");const m=modules.find(x=>x[0]===key);$("moduleTitle").textContent=m[1];$("moduleHelp").textContent="Kelola "+m[1].toLowerCase()+". Konten berstatus Terbit dapat dilihat publik.";newForm();await loadItems()}
 async function upload(file,folder){
  if(!file)return null;
@@ -102,6 +103,74 @@ $("settingsForm").addEventListener("submit",async e=>{
  e.preventDefault();const btn=e.submitter;btn.disabled=true;
  try{const keys=["school_name","major_name","address","phone","hours","hero_title","hero_subtitle","about_title","about_text","vision","mission"];const payload={id:"site",updated_at:new Date().toISOString()};keys.forEach(k=>payload[k]=$(k).value.trim());payload.email=$("school_email").value.trim();const file=$("logoFile").files?.[0];if(file)payload.logo_url=await upload(file,"school");const {error}=await db.from("site_settings").upsert(payload,{onConflict:"id"});if(error)throw error;say("Profil sekolah berhasil diperbarui.")}
  catch(e){say("Gagal menyimpan profil: "+errText(e))}finally{btn.disabled=false}
+});
+let homeFeatured={programs:[],news:[],events:[]};
+async function loadHomeFeatures(){
+ const status=$("homeFeatureStatus");if(status){status.textContent="Memuat konten terbit…";status.classList.remove("hidden")}
+ const {data,error}=await db.from("cms_items").select("id,title,collection,status,summary,content").eq("status","published").order("sort_order",{ascending:true}).order("created_at",{ascending:false});
+ if(error){if(status)status.textContent="Gagal memuat konten: "+errText(error);return}
+ const {data:settings}=await db.from("site_settings").select("home_featured").eq("id","site").maybeSingle();
+ homeFeatured=settings?.home_featured||{programs:[],news:[],events:[]};
+ const groups=[["programs","homePrograms","programs",3],["news","homeNews","news",4],["events","homeEvents","events",3]];
+ groups.forEach(([collection,target,key,max])=>{
+  const host=$(target);host.replaceChildren();
+  const records=(data||[]).filter(x=>key==="news"?(x.collection==="news"||x.collection==="announcements"):x.collection===collection);
+  if(!records.length){host.textContent="Belum ada konten terbit pada kategori ini.";return}
+  records.forEach(item=>{
+   const label=document.createElement("label");label.className="feature-pick";
+   const input=document.createElement("input");input.type="checkbox";input.value=item.id;input.checked=(homeFeatured[key]||[]).includes(item.id);input.dataset.featureGroup=key;
+   const text=document.createElement("span");text.textContent=item.title;
+   const small=document.createElement("small");small.textContent=(item.content?.category||item.collection)+" · "+(item.summary||"Tanpa ringkasan").slice(0,95);text.append(small);
+   label.append(input,text);host.append(label);
+  });
+  host.dataset.max=String(max);
+ });
+ if(status)status.textContent="Pilihan beranda dimuat. Maksimum: 3 program, 4 berita, 3 agenda.";
+}
+async function saveHomeFeatures(){
+ const status=$("homeFeatureStatus"),btn=$("saveHomeFeatures");btn.disabled=true;
+ try{
+  const selected={programs:[],news:[],events:[]};
+  document.querySelectorAll("[data-feature-group]:checked").forEach(input=>selected[input.dataset.featureGroup].push(input.value));
+  for(const [key,target] of [["programs","homePrograms"],["news","homeNews"],["events","homeEvents"]]){
+   const max=Number($(target).dataset.max)||0;if(selected[key].length>max)throw new Error("Pilihan "+key+" maksimal "+max+" konten.");
+  }
+  const {error}=await db.from("site_settings").upsert({id:"site",home_featured:selected,updated_at:new Date().toISOString()},{onConflict:"id"});
+  if(error)throw error;homeFeatured=selected;
+  status.textContent="Pengaturan konten unggulan beranda berhasil disimpan.";status.classList.remove("hidden");
+ }catch(e){status.textContent="Gagal menyimpan: "+errText(e);status.classList.remove("hidden")}
+ finally{btn.disabled=false}
+}
+function previewCurrentItem(){
+ const title=$("itemTitle").value.trim()||"Judul konten";
+ const category=$("itemCategory").value.trim()||modules.find(x=>x[0]===activeModule)?.[1]||"Informasi sekolah";
+ const summary=$("itemSummary").value.trim();
+ const bodyText=$("itemBody").value.trim();
+ const imageFile=$("itemImage").files?.[0];
+ const imageUrl=imageFile?URL.createObjectURL(imageFile):(editing?.image_url||"");
+ const host=$("previewBody");host.replaceChildren();
+ const cat=document.createElement("div");cat.className="preview-category";cat.textContent=category;
+ const h=document.createElement("h1");h.textContent=title;
+ const desc=document.createElement("p");desc.className="preview-summary";desc.textContent=summary||"Ringkasan belum diisi.";
+ const meta=document.createElement("div");meta.className="preview-meta";meta.textContent=[$("itemDate").value,$("itemMeta").value,$("itemStatus").value==="published"?"Pratinjau status: Terbit":"Pratinjau draf"].filter(Boolean).join(" · ");
+ host.append(cat,h,desc,meta);
+ if(imageUrl){const img=document.createElement("img");img.src=imageUrl;img.alt=title;host.append(img);if(imageFile)img.onload=()=>URL.revokeObjectURL(imageUrl)}
+ const body=document.createElement("div");body.className="preview-copy";body.textContent=bodyText||"Isi lengkap belum ditambahkan.";host.append(body);
+ if($("itemUrl").value.trim()){const link=document.createElement("p");const a=document.createElement("a");a.href=$("itemUrl").value.trim();a.target="_blank";a.rel="noopener";a.textContent="Tautan terkait ↗";link.append(a);host.append(link)}
+ $("previewTitle").textContent="Pratinjau · "+title;
+ $("adminPreviewDialog").showModal();
+}
+$("previewItemBtn")?.addEventListener("click",previewCurrentItem);
+$("closePreviewBtn")?.addEventListener("click",()=>$("adminPreviewDialog").close());
+$("adminPreviewDialog")?.addEventListener("click",e=>{if(e.target===$("adminPreviewDialog"))$("adminPreviewDialog").close()});
+$("saveHomeFeatures")?.addEventListener("click",saveHomeFeatures);
+$("reloadHomeFeatures")?.addEventListener("click",loadHomeFeatures);
+document.addEventListener("change",e=>{
+ if(e.target.matches("[data-feature-group]")){
+  const group=e.target.dataset.featureGroup,host=$(group==="programs"?"homePrograms":group==="news"?"homeNews":"homeEvents");
+  const max=Number(host?.dataset.max)||0;
+  if(host.querySelectorAll("[data-feature-group]:checked").length>max){e.target.checked=false;const status=$("homeFeatureStatus");status.textContent="Batas pilihan tercapai (maksimal "+max+").";status.classList.remove("hidden")}
+ }
 });
 async function loadSubmissions(){
  const list=$("submissionList");list.textContent="Memuat pesan…";const {data,error}=await db.from("school_submissions").select("*").order("created_at",{ascending:false}).limit(100);if(error){list.textContent="Tidak dapat memuat pesan: "+errText(error);return}list.replaceChildren();
