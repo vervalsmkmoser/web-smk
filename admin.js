@@ -35,13 +35,23 @@ async function upload(file,folder){
 }
 async function loadItems(){
  const list=$("contentList");list.textContent="Memuat konten…";
- const {data,error}=await db.from("cms_items").select("*").eq("collection",activeModule).order("created_at",{ascending:false});
+ const {data,error}=await db.from("cms_items").select("*").eq("collection",activeModule).order("sort_order",{ascending:true}).order("created_at",{ascending:false});
  if(error){list.textContent="Gagal memuat: "+errText(error);return}
- list.replaceChildren();
- if(!data?.length){list.textContent="Belum ada konten. Tambahkan melalui formulir di atas.";return}
- data.forEach(item=>{
-  const row=document.createElement("div");row.className="admin-item";const info=document.createElement("div");const title=document.createElement("b");title.textContent=item.title;const meta=document.createElement("small");meta.textContent=(item.status==="published"?"Terbit":item.status==="archived"?"Arsip":"Draf")+" · "+(item.created_at?new Date(item.created_at).toLocaleDateString("id-ID"):"");info.append(title,meta);
-  const actions=document.createElement("div");actions.className="admin-actions";const edit=document.createElement("button");edit.className="admin-btn alt";edit.textContent="Edit";edit.onclick=()=>fill(item);const del=document.createElement("button");del.className="admin-btn red";del.textContent="Hapus";del.disabled=!["super_admin","admin"].includes(currentRole);del.title=del.disabled?"Hak akses Anda tidak mencakup penghapusan konten":"";del.onclick=async()=>{if(!confirm("Hapus konten "+item.title+"?"))return;const {error}=await db.from("cms_items").delete().eq("id",item.id);if(error)say("Gagal menghapus: "+errText(error));else{say("Konten dihapus.");loadItems();refreshMetrics()}};actions.append(edit,del);row.append(info,actions);list.append(row)
+ allItems=data||[];renderItemList();
+}
+function renderItemList(){
+ const list=$("contentList");list.replaceChildren();
+ const q=($("contentSearch")?.value||"").trim().toLowerCase();
+ const status=$("contentStatusFilter")?.value||"all";
+ const filtered=allItems.filter(item=>(status==="all"||item.status===status)&&[item.title,item.summary,item.content?.category,item.content?.body].join(" ").toLowerCase().includes(q));
+ if($("contentCount"))$("contentCount").textContent=filtered.length+" dari "+allItems.length+" konten";
+ if(!filtered.length){list.textContent=allItems.length?"Tidak ada konten yang cocok dengan pencarian/filter.":"Belum ada konten. Tambahkan melalui formulir di atas.";return}
+ filtered.forEach(item=>{
+  const row=document.createElement("div");row.className="admin-item";const info=document.createElement("div");const title=document.createElement("b");title.textContent=item.title;const meta=document.createElement("small");meta.textContent=(item.content?.category?item.content.category+" · ":"")+(item.status==="published"?"Terbit":item.status==="archived"?"Arsip":"Draf")+" · Urutan "+(item.sort_order??0);info.append(title,meta);
+  const actions=document.createElement("div");actions.className="admin-actions";const edit=document.createElement("button");edit.className="admin-btn alt";edit.textContent="Edit";edit.onclick=()=>fill(item);
+  const del=document.createElement("button");del.className="admin-btn red";del.textContent="Hapus";del.disabled=!["super_admin","admin"].includes(currentRole);del.title=del.disabled?"Hak akses Anda tidak mencakup penghapusan konten":"";
+  del.onclick=async()=>{if(!confirm("Hapus konten "+item.title+"?"))return;const {error}=await db.from("cms_items").delete().eq("id",item.id);if(error)say("Gagal menghapus: "+errText(error));else{say("Konten dihapus.");loadItems();refreshMetrics()}};
+  actions.append(edit,del);row.append(info,actions);list.append(row)
  });
 }
 function fill(item){
@@ -60,8 +70,9 @@ $("contentForm").addEventListener("submit",async e=>{
  e.preventDefault();const btn=e.submitter;btn.disabled=true;btn.textContent="Menyimpan…";
  try{
   const title=$("itemTitle").value.trim();if(!title)throw new Error("Judul wajib diisi.");
-  const payload={collection:activeModule,title,summary:$("itemSummary").value.trim(),status:$("itemStatus").value,event_date:$("itemDate").value||null,content:{category:$("itemCategory").value.trim(),time:$("itemMeta").value.trim(),location:$("itemMeta").value.trim(),url:$("itemUrl").value.trim(),body:$("itemBody").value.trim()},updated_at:new Date().toISOString()};
+  const payload={collection:activeModule,title,summary:$("itemSummary").value.trim(),status:$("itemStatus").value,event_date:$("itemDate").value||null,sort_order:Math.max(0,Number($("itemSort").value)||0),content:{category:$("itemCategory").value.trim(),time:$("itemMeta").value.trim(),location:$("itemMeta").value.trim(),url:$("itemUrl").value.trim(),body:$("itemBody").value.trim()},updated_at:new Date().toISOString()};
   const file=$("itemImage").files?.[0];if(file)payload.image_url=await upload(file,"cms");
+  const documentFile=$("itemFile")?.files?.[0];if(documentFile)payload.content.url=await upload(documentFile,"documents");
   if(editing){const {error}=await db.from("cms_items").update(payload).eq("id",editing.id);if(error)throw error}
   else{payload.created_by=user.id;const {error}=await db.from("cms_items").insert(payload);if(error)throw error}
   say("Konten berhasil disimpan.");newForm();await loadItems();await refreshMetrics();
