@@ -14,7 +14,7 @@ Website sekolah berbasis HTML, CSS, dan JavaScript. Vercel digunakan untuk hosti
 ## Portal admin
 Buka `/admin` atau `/admin.html`, lalu masuk menggunakan akun Supabase Auth yang sudah terdaftar pada `public.admin_users`.
 
-Dashboard menyediakan pengelolaan sejarah, struktur organisasi, akreditasi, program keahlian, guru/staf, fasilitas, berita, pengumuman, agenda, prestasi, ekstrakurikuler, kesiswaan/OSIS/tata tertib, galeri, dokumen, PKL, BKK/karier, profil sekolah, akun pengelola, dan pesan masuk.
+Dashboard menyediakan pengelolaan sejarah, struktur organisasi, akreditasi, program keahlian, guru/staf, fasilitas, berita, pengumuman, agenda, prestasi, ekstrakurikuler, kesiswaan/OSIS/tata tertib, galeri, dokumen PDF, PKL, BKK/karier, profil sekolah, akun pengelola, dan pesan masuk. Pencarian konten, filter status, kategori, urutan tampil, pratinjau media, dan unggah dokumen tersedia dari panel yang sama. Berita publik dapat dicari dan disaring berdasarkan kategori.
 
 ### Hak akses
 - `super_admin`: seluruh pengaturan dan manajemen akun.
@@ -28,7 +28,7 @@ Untuk menambah pengguna: buat akun terlebih dahulu pada Supabase Dashboard → A
 - **Vercel**: hosting statis, HTTPS, CDN, deployment preview dan production.
 - **Supabase Postgres**: data CMS, profil sekolah, pesan layanan, dan statistik kunjungan.
 - **Supabase Auth**: autentikasi administrator.
-- **Supabase Storage**: foto dan logo pada bucket `school-media`.
+- **Supabase Storage**: foto, logo, dan dokumen PDF pada bucket `school-media` (maks. 15 MB per file; foto maks. 5 MB melalui dashboard).
 - **RLS**: kontrol akses publik, pengelola, dan data masuk.
 - **Frontend**: publishable key Supabase saja; jangan pernah menggunakan `service_role` atau secret key di browser.
 
