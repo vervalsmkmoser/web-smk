@@ -1,194 +1,78 @@
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
-import { SUPABASE_URL, SUPABASE_ANON_KEY, supabaseConfigured as configured } from "./supabase-config.js";
-const $ = id => document.getElementById(id);
-const loginPanel = $("loginPanel"), appPanel = $("appPanel"), loginStatus = $("loginStatus");
-let supabase = null;
-let currentUser = null;
-let loadingUserData = false;
-
-function message(text, login = false) {
-  const el = login ? loginStatus : $("globalStatus");
-  if (!el) return;
-  el.textContent = text;
-  el.classList.remove("hidden");
-  el.setAttribute("role", "status");
+import {createClient} from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+import {SUPABASE_URL,SUPABASE_ANON_KEY,supabaseConfigured} from "./supabase-config.js";
+const $=id=>document.getElementById(id);
+const db=supabaseConfigured?createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
+const modules=[
+ ["programs","Program Keahlian"],["staff","Guru & Tenaga Kependidikan"],["facilities","Fasilitas Sekolah"],["news","Berita"],["announcements","Pengumuman"],["events","Agenda & Kalender"],["achievements","Prestasi Siswa"],["extracurriculars","Ekstrakurikuler & OSIS"],["gallery","Galeri Foto"],["downloads","Dokumen & Unduhan"],["internships","Informasi PKL"],["careers","BKK & Lowongan Kerja"]
+];
+let user=null,activeModule="programs",editing=null;
+const say=(m,login=false)=>{const el=$(login?"loginStatus":"globalStatus");if(el){el.textContent=m;el.classList.remove("hidden")}};
+const errText=e=>e?.message||String(e||"Terjadi kesalahan");
+function escape(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function field(id,value){if($(id))$(id).value=value??""}
+function newForm(){editing=null;$("contentForm").reset();$("itemId").value="";$("itemStatus").value="draft"}
+function renderNav(){
+ const nav=$("moduleNav");nav.replaceChildren();
+ const add=(label,action,active=false)=>{const b=document.createElement("button");b.textContent=label;b.className=active?"active":"";b.onclick=action;nav.append(b)};
+ add("⚙ Profil & Identitas Sekolah",()=>showPanel("settings"),false);
+ modules.forEach(([key,label])=>add("▦ "+label,()=>selectModule(key),key===activeModule));
+ add("✉ Pesan & Pengaduan",()=>showPanel("messages"),false);
 }
-function errorText(err) {
-  if (!err) return "Error tidak memberikan detail.";
-  const parts = [err.message, err.error, err.statusCode ? `status ${err.statusCode}` : "", err.name && err.name !== "Error" ? err.name : ""]
-    .filter(Boolean);
-  return parts.join(" · ") || String(err);
+function showPanel(which){$("editorPanel").classList.toggle("hidden",which!=="editor");$("settingsPanel").classList.toggle("hidden",which!=="settings");$("messagesPanel").classList.toggle("hidden",which!=="messages");document.querySelectorAll("#moduleNav button").forEach(b=>b.classList.remove("active"));if(which==="settings")document.querySelector("#moduleNav button")?.classList.add("active");if(which==="messages")document.querySelector("#moduleNav button:last-child")?.classList.add("active");if(which==="messages")loadSubmissions()}
+async function selectModule(key){activeModule=key;renderNav();showPanel("editor");const m=modules.find(x=>x[0]===key);$("moduleTitle").textContent=m[1];$("moduleHelp").textContent="Kelola "+m[1].toLowerCase()+". Konten berstatus Terbit dapat dilihat publik.";newForm();await loadItems()}
+async function upload(file,folder){if(!file)return null;const types={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"};if(!types[file.type])throw new Error("Format gambar harus JPG, PNG, WebP, atau GIF.");if(file.size>5*1024*1024)throw new Error("Ukuran file maksimal 5 MB.");const path=folder+"/"+Date.now()+"-"+crypto.randomUUID()+"."+types[file.type];const {data,error}=await db.storage.from("school-media").upload(path,file,{upsert:false,contentType:file.type,cacheControl:"3600"});if(error)throw error;return db.storage.from("school-media").getPublicUrl(data.path).data.publicUrl}
+async function loadItems(){
+ const list=$("contentList");list.textContent="Memuat konten…";
+ const {data,error}=await db.from("cms_items").select("*").eq("collection",activeModule).order("created_at",{ascending:false});
+ if(error){list.textContent="Gagal memuat: "+errText(error);return}
+ list.replaceChildren();
+ if(!data?.length){list.textContent="Belum ada konten. Tambahkan melalui formulir di atas.";return}
+ data.forEach(item=>{
+  const row=document.createElement("div");row.className="admin-item";const info=document.createElement("div");const title=document.createElement("b");title.textContent=item.title;const meta=document.createElement("small");meta.textContent=(item.status==="published"?"Terbit":item.status==="archived"?"Arsip":"Draf")+" · "+(item.created_at?new Date(item.created_at).toLocaleDateString("id-ID"):"");info.append(title,meta);
+  const actions=document.createElement("div");actions.className="admin-actions";const edit=document.createElement("button");edit.className="admin-btn alt";edit.textContent="Edit";edit.onclick=()=>fill(item);const del=document.createElement("button");del.className="admin-btn red";del.textContent="Hapus";del.onclick=async()=>{if(!confirm("Hapus konten "+item.title+"?"))return;const {error}=await db.from("cms_items").delete().eq("id",item.id);if(error)say("Gagal menghapus: "+errText(error));else{say("Konten dihapus.");loadItems();refreshMetrics()}};actions.append(edit,del);row.append(info,actions);list.append(row)
+ });
 }
-function requireAdmin() {
-  if (!supabase) { message("Supabase belum dikonfigurasi."); return false; }
-  if (!currentUser) { message("Sesi admin tidak terdeteksi. Silakan logout lalu login kembali."); return false; }
-  return true;
-}
-function safeExtension(file) {
-  const typeToExt = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" };
-  const ext = typeToExt[file.type];
-  if (!ext) throw new Error("Format tidak didukung. Gunakan JPG, PNG, WebP, atau GIF.");
-  return ext;
-}
-async function uploadImage(file, folder) {
-  if (!file) return null;
-  const ext = safeExtension(file);
-  if (file.size <= 0) throw new Error("File gambar kosong atau tidak dapat dibaca.");
-  if (file.size > 5 * 1024 * 1024) throw new Error("Ukuran gambar maksimal 5 MB.");
-  // Nama objek dibuat sederhana agar karakter/spasi dari nama file asli tidak memicu Bad Request.
-  const objectPath = `${folder}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
-  const { data, error } = await supabase.storage.from("school-media").upload(objectPath, file, {
-    cacheControl: "3600", upsert: false, contentType: file.type
-  });
-  if (error) {
-    throw new Error(`Unggah ke bucket school-media gagal (${error.statusCode || "tanpa status"}): ${error.message || error.error || "tidak ada detail"}. Periksa bucket, batas ukuran/MIME, dan policy Storage.`);
-  }
-  const { data: urlData } = supabase.storage.from("school-media").getPublicUrl(data.path || objectPath);
-  if (!urlData?.publicUrl) throw new Error("File terunggah, tetapi URL publik tidak berhasil dibuat.");
-  return urlData.publicUrl;
-}
-async function refreshAdminData() {
-  if (!currentUser || loadingUserData) return;
-  loadingUserData = true;
-  try { await loadSettings(); await loadNews(); }
-  finally { loadingUserData = false; }
-}
-
-if (!configured) {
-  message("Supabase belum dikonfigurasi. Periksa SUPABASE_URL dan SUPABASE_ANON_KEY di supabase-config.js.", true);
-} else {
-  supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-  });
-  $("loginForm").addEventListener("submit", async e => {
-    e.preventDefault();
-    const submit = e.submitter;
-    if (submit) { submit.disabled = true; submit.dataset.originalText ||= submit.textContent; submit.textContent = "Memeriksa…"; }
-    try {
-      const { error } = await supabase.auth.signInWithPassword({ email: $("email").value.trim(), password: $("password").value });
-      if (error) message("Login gagal: " + error.message, true);
-      else message("Login berhasil. Memuat data portal…", true);
-    } catch (err) { message("Login gagal: " + errorText(err), true); }
-    finally { if (submit) { submit.disabled = false; submit.textContent = submit.dataset.originalText || "Masuk ke portal"; } }
-  });
-  $("logoutBtn").addEventListener("click", async () => {
-    const { error } = await supabase.auth.signOut();
-    if (error) message("Gagal logout: " + error.message);
-  });
-  // Jangan menjalankan query Supabase yang di-await langsung di callback auth; jadwalkan sesudah callback selesai.
-  supabase.auth.onAuthStateChange((_event, session) => {
-    currentUser = session?.user || null;
-    loginPanel.classList.toggle("hidden", !!currentUser);
-    appPanel.classList.toggle("hidden", !currentUser);
-    $("logoutBtn").classList.toggle("hidden", !currentUser);
-    if (currentUser) queueMicrotask(() => refreshAdminData().catch(err => message("Gagal memuat data admin: " + errorText(err))));
-  });
-  supabase.auth.getSession().then(({ data, error }) => {
-    if (error) message("Gagal membaca sesi login: " + error.message, true);
-    currentUser = data?.session?.user || currentUser;
-    loginPanel.classList.toggle("hidden", !!currentUser);
-    appPanel.classList.toggle("hidden", !currentUser);
-    $("logoutBtn").classList.toggle("hidden", !currentUser);
-    if (currentUser) refreshAdminData().catch(err => message("Gagal memuat data admin: " + errorText(err)));
-  }).catch(err => message("Gagal membaca sesi login: " + errorText(err), true));
-}
-
-document.querySelectorAll("[data-tab]").forEach(btn => btn.addEventListener("click", () => {
-  document.querySelectorAll("[data-tab]").forEach(b => b.classList.remove("active"));
-  btn.classList.add("active");
-  $("newsTab").classList.toggle("hidden", btn.dataset.tab !== "newsTab");
-  $("settingsTab").classList.toggle("hidden", btn.dataset.tab !== "settingsTab");
-}));
-
-async function loadNews() {
-  if (!supabase) return;
-  const list = $("newsList"); list.innerHTML = "<p class='muted'>Memuat...</p>";
-  const { data, error } = await supabase.from("news").select("*").order("created_at", { ascending: false });
-  if (error) { list.innerHTML = ""; message("Gagal memuat berita: " + error.message); return; }
-  list.innerHTML = "";
-  const all = data || [];
-  $("totalContent").textContent = all.length;
-  $("publishedContent").textContent = all.filter(n => n.status === "published").length;
-  $("draftContent").textContent = all.filter(n => n.status !== "published").length;
-  if (!all.length) { list.innerHTML = "<p class='muted'>Belum ada berita atau pengumuman. Tambahkan konten melalui formulir di atas.</p>"; return; }
-  all.forEach(n => {
-    const row = document.createElement("div"); row.className = "news-row";
-    const info = document.createElement("div");
-    const title = document.createElement("h3"); title.textContent = n.title || "(Tanpa judul)";
-    const meta = document.createElement("p"); meta.textContent = (n.type || "Berita") + " · " + (n.date_label || "Tanpa tanggal") + " · " + (n.status === "published" ? "Terbit" : "Draf");
-    const body = document.createElement("p"); body.textContent = (n.body || "").slice(0, 180); info.append(title, meta, body);
-    const actions = document.createElement("div"); actions.className = "actions";
-    const edit = document.createElement("button"); edit.className = "btn secondary"; edit.textContent = "Edit"; edit.onclick = () => fillNews(n);
-    const del = document.createElement("button"); del.className = "btn danger"; del.textContent = "Hapus";
-    del.onclick = async () => {
-      if (!requireAdmin() || !confirm("Hapus konten ini?")) return;
-      del.disabled = true;
-      try { const { error } = await supabase.from("news").delete().eq("id", n.id); if (error) throw error; await loadNews(); message("Konten dihapus."); }
-      catch (err) { message("Gagal menghapus konten: " + errorText(err)); }
-      finally { del.disabled = false; }
-    };
-    actions.append(edit, del); row.append(info, actions); list.appendChild(row);
-  });
-}
-function fillNews(n) {
-  $("newsId").value = n.id; $("newsTitle").value = n.title || ""; $("newsType").value = n.type || "Berita";
-  $("newsDate").value = n.date_label || ""; $("newsStatus").value = n.status || "draft"; $("newsBody").value = n.body || "";
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
-$("resetNews").addEventListener("click", () => { $("newsForm").reset(); $("newsId").value = ""; });
-$("newsForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  if (!requireAdmin()) return;
-  const submit = e.submitter;
-  if (submit) { submit.disabled = true; submit.dataset.originalText ||= submit.textContent; submit.textContent = "Menyimpan…"; }
-  try {
-    const payload = {
-      title: $("newsTitle").value.trim(), type: $("newsType").value,
-      date_label: $("newsDate").value.trim(), status: $("newsStatus").value,
-      body: $("newsBody").value.trim(), updated_at: new Date().toISOString()
-    };
-    if (!payload.title || !payload.body) throw new Error("Judul dan isi berita wajib diisi.");
-    const file = $("newsImage").files?.[0];
-    if (file) { message("Mengunggah foto berita…"); payload.image_url = await uploadImage(file, "news"); }
-    if (!$("newsId").value) {
-      payload.created_by = currentUser.id;
-      const { error } = await supabase.from("news").insert(payload);
-      if (error) throw new Error(`Data berita ditolak database: ${error.message}`);
-    } else {
-      const { error } = await supabase.from("news").update(payload).eq("id", $("newsId").value);
-      if (error) throw new Error(`Perubahan berita ditolak database: ${error.message}`);
-    }
-    $("newsForm").reset(); $("newsId").value = "";
-    await loadNews(); message("Berita/pengumuman berhasil disimpan.");
-  } catch (err) { message("Gagal menyimpan konten: " + errorText(err)); }
-  finally { if (submit) { submit.disabled = false; submit.textContent = submit.dataset.originalText || "Simpan"; } }
+function fill(item){editing=item;field("itemId",item.id);field("itemTitle",item.title);field("itemStatus",item.status);field("itemSummary",item.summary);field("itemCategory",item.content?.category);field("itemDate",item.event_date||"");field("itemMeta",item.content?.time||item.content?.location||"");field("itemUrl",item.content?.url);field("itemBody",item.content?.body);window.scrollTo({top:0,behavior:"smooth"})}
+$("newItemBtn").onclick=newForm;
+$("contentForm").addEventListener("submit",async e=>{
+ e.preventDefault();const btn=e.submitter;btn.disabled=true;btn.textContent="Menyimpan…";
+ try{
+  const title=$("itemTitle").value.trim();if(!title)throw new Error("Judul wajib diisi.");
+  const payload={collection:activeModule,title,summary:$("itemSummary").value.trim(),status:$("itemStatus").value,event_date:$("itemDate").value||null,content:{category:$("itemCategory").value.trim(),time:$("itemMeta").value.trim(),location:$("itemMeta").value.trim(),url:$("itemUrl").value.trim(),body:$("itemBody").value.trim()},updated_at:new Date().toISOString()};
+  const file=$("itemImage").files?.[0];if(file)payload.image_url=await upload(file,"cms");
+  if(editing){const {error}=await db.from("cms_items").update(payload).eq("id",editing.id);if(error)throw error}
+  else{payload.created_by=user.id;const {error}=await db.from("cms_items").insert(payload);if(error)throw error}
+  say("Konten berhasil disimpan.");newForm();await loadItems();await refreshMetrics();
+ }catch(e){say("Gagal menyimpan konten: "+errText(e))}
+ finally{btn.disabled=false;btn.textContent="Simpan konten"}
 });
-
-async function loadSettings() {
-  const { data, error } = await supabase.from("site_settings").select("*").eq("id", "site").maybeSingle();
-  if (error) { message("Gagal memuat informasi sekolah: " + error.message); return; }
-  if (!data) return;
-  const mapping = { schoolName: "school_name", majorNameInput: "major_name", address: "address", phone: "phone", emailSchool: "email", hours: "hours", heroTitleInput: "hero_title", heroSubtitleInput: "hero_subtitle", aboutTitleInput: "about_title", aboutTextInput: "about_text", vision: "vision", mission: "mission" };
-  Object.entries(mapping).forEach(([field, key]) => { if (data[key] !== undefined) $(field).value = data[key] || ""; });
+async function loadSettings(){
+ const {data,error}=await db.from("site_settings").select("*").eq("id","site").maybeSingle();if(error)throw error;
+ const keys=["school_name","major_name","address","phone","email","hours","hero_title","hero_subtitle","about_title","about_text","vision","mission"];keys.forEach(k=>field(k,data?.[k]||""));
 }
-$("settingsForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  if (!requireAdmin()) return;
-  const submit = e.submitter;
-  if (submit) { submit.disabled = true; submit.dataset.originalText ||= submit.textContent; submit.textContent = "Menyimpan…"; }
-  try {
-    const payload = {
-      id: "site", school_name: $("schoolName").value.trim(), major_name: $("majorNameInput").value.trim(),
-      address: $("address").value.trim(), phone: $("phone").value.trim(), email: $("emailSchool").value.trim(),
-      hours: $("hours").value.trim(), hero_title: $("heroTitleInput").value.trim(), hero_subtitle: $("heroSubtitleInput").value.trim(),
-      about_title: $("aboutTitleInput").value.trim(), about_text: $("aboutTextInput").value.trim(),
-      vision: $("vision").value.trim(), mission: $("mission").value.trim(), updated_at: new Date().toISOString()
-    };
-    const file = $("logoImage").files?.[0];
-    if (file) { message("Mengunggah logo sekolah…"); payload.logo_url = await uploadImage(file, "school"); }
-    const { error } = await supabase.from("site_settings").upsert(payload, { onConflict: "id" });
-    if (error) throw new Error(`Informasi sekolah ditolak database: ${error.message}`);
-    message("Informasi sekolah berhasil disimpan.");
-  } catch (err) { message("Gagal menyimpan informasi: " + errorText(err)); }
-  finally { if (submit) { submit.disabled = false; submit.textContent = submit.dataset.originalText || "Simpan perubahan"; } }
+$("settingsForm").addEventListener("submit",async e=>{
+ e.preventDefault();const btn=e.submitter;btn.disabled=true;
+ try{const keys=["school_name","major_name","address","phone","email","hours","hero_title","hero_subtitle","about_title","about_text","vision","mission"];const payload={id:"site",updated_at:new Date().toISOString()};keys.forEach(k=>payload[k]=$(k).value.trim());const file=$("logoFile").files?.[0];if(file)payload.logo_url=await upload(file,"school");const {error}=await db.from("site_settings").upsert(payload,{onConflict:"id"});if(error)throw error;say("Profil sekolah berhasil diperbarui.")}
+ catch(e){say("Gagal menyimpan profil: "+errText(e))}finally{btn.disabled=false}
 });
+async function loadSubmissions(){
+ const list=$("submissionList");list.textContent="Memuat pesan…";const {data,error}=await db.from("school_submissions").select("*").order("created_at",{ascending:false}).limit(100);if(error){list.textContent="Tidak dapat memuat pesan: "+errText(error);return}list.replaceChildren();
+ if(!data?.length){list.textContent="Belum ada pesan masuk.";return}
+ data.forEach(s=>{const el=document.createElement("article");el.className="submission";const h=document.createElement("h4");h.textContent=(s.name||"Pengunjung")+" · "+s.submission_type;const p=document.createElement("p");p.textContent=(s.subject?s.subject+"\n":"")+(s.message||"");const meta=document.createElement("small");meta.textContent=(s.contact||"Tanpa kontak")+" · "+new Date(s.created_at).toLocaleString("id-ID")+" · "+s.status;const controls=document.createElement("div");controls.className="admin-actions";const sel=document.createElement("select");sel.className="admin-btn alt";["new","in_progress","resolved","archived"].forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent={new:"Baru",in_progress:"Diproses",resolved:"Selesai",archived:"Arsip"}[v];if(v===s.status)o.selected=true;sel.append(o)});sel.onchange=async()=>{const {error}=await db.from("school_submissions").update({status:sel.value,handled_by:user.id,handled_at:new Date().toISOString()}).eq("id",s.id);if(error)say("Gagal memperbarui status: "+errText(error));else say("Status pesan diperbarui.")};controls.append(sel);el.append(h,p,meta,controls);list.append(el)});
+}
+async function refreshMetrics(){
+ const [a,b,c]=await Promise.all([db.from("cms_items").select("id,status",{count:"exact"}),db.from("school_submissions").select("id",{count:"exact",head:true}),db.from("site_visits").select("id",{count:"exact",head:true})]);
+ $("metricAll").textContent=a.count??"—";$("metricPublished").textContent=(a.data||[]).filter(x=>x.status==="published").length;$("metricMessages").textContent=b.count??"—";$("metricVisits").textContent=c.count??"—";
+}
+async function enter(sessionUser){
+ user=sessionUser;$("loginPanel").classList.add("hidden");$("appPanel").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");
+ const {data:membership,error}=await db.from("admin_users").select("role").eq("user_id",user.id).maybeSingle();
+ if(error||!membership){$("appPanel").classList.add("hidden");$("loginPanel").classList.remove("hidden");$("logoutBtn").classList.add("hidden");say("Akun berhasil login tetapi belum terdaftar sebagai pengelola website. Hubungi super admin sekolah untuk memberikan akses.",true);return}
+ say("Login berhasil sebagai "+membership.role+".");renderNav();await selectModule(activeModule);await loadSettings();await refreshMetrics();
+}
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const btn=e.submitter;btn.disabled=true;try{const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw error;say("Memeriksa hak akses akun…",true)}catch(e){say("Login gagal: "+errText(e),true)}finally{btn.disabled=false}});
+$("logoutBtn").onclick=async()=>{await db.auth.signOut();location.reload()};
+if(!db){say("Supabase belum dikonfigurasi. Periksa supabase-config.js.",true)}else{
+ db.auth.onAuthStateChange((_event,session)=>{if(session?.user)queueMicrotask(()=>enter(session.user).catch(e=>say("Gagal memuat dashboard: "+errText(e))))});
+ db.auth.getSession().then(({data,error})=>{if(error)say(errText(error),true);if(data?.session?.user)enter(data.session.user).catch(e=>say(errText(e)))});
+}
