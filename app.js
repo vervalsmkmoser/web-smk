@@ -100,7 +100,7 @@ async function loadSite(){
    let data=all.filter(x=>key==="news"?(x.collection==="news"||x.collection==="announcements"):x.collection===key);
    if(isHomePage&&["programs","news","events"].includes(key)){
     const ids=featured[key]||[];
-    if(ids.length){const rank=new Map(ids.map((id,index)=>[id,index]));data.sort((a,b)=>(rank.has(a.id)?rank.get(a.id):999)-(rank.has(b.id)?rank.get(b.id):999));}
+    if(ids.length){const byId=new Map(data.map(item=>[item.id,item]));data=ids.map(id=>byId.get(id)).filter(Boolean);}
     const limits={programs:3,news:4,events:3};data=data.slice(0,limits[key]);
    }
    if(key==="events")renderEvents(data);
