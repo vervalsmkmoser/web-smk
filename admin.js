@@ -16,7 +16,8 @@ function renderNav(){
  const add=(label,action,active=false)=>{const b=document.createElement("button");b.textContent=label;b.className=active?"active":"";b.onclick=action;nav.append(b)};
  if(["super_admin","admin"].includes(currentRole))add("⚙ Profil & Identitas Sekolah",()=>showPanel("settings"),false);
  modules.forEach(([key,label])=>add("▦ "+label,()=>selectModule(key),key===activeModule));
- if(currentRole==="super_admin")add("♙ Manajemen Akun",()=>showPanel("accounts"),false);\n add("✉ Pesan & Pengaduan",()=>showPanel("messages"),false);
+ if(currentRole==="super_admin")add("♙ Manajemen Akun",()=>showPanel("accounts"),false);
+ add("✉ Pesan & Pengaduan",()=>showPanel("messages"),false);
 }
 function showPanel(which){$("editorPanel").classList.toggle("hidden",which!=="editor");$("settingsPanel").classList.toggle("hidden",which!=="settings");$("messagesPanel").classList.toggle("hidden",which!=="messages");$("accountsPanel").classList.toggle("hidden",which!=="accounts");document.querySelectorAll("#moduleNav button").forEach(b=>b.classList.remove("active"));if(which==="settings")document.querySelector("#moduleNav button")?.classList.add("active");if(which==="messages")document.querySelector("#moduleNav button:last-child")?.classList.add("active");if(which==="messages")loadSubmissions();if(which==="accounts")loadAdmins()}
 async function selectModule(key){activeModule=key;renderNav();showPanel("editor");const m=modules.find(x=>x[0]===key);$("moduleTitle").textContent=m[1];$("moduleHelp").textContent="Kelola "+m[1].toLowerCase()+". Konten berstatus Terbit dapat dilihat publik.";newForm();await loadItems()}
