@@ -7,6 +7,31 @@ body{background:#f3f6f8;color:#25394a}.admin-top{background:#102a43;color:white;
 
 /* Editor konten dan pratinjau */
 #contentForm{display:grid;gap:4px}#contentForm>.admin-form-grid{align-items:start}#contentForm .admin-field{margin-bottom:9px}#contentForm .admin-field label{font-size:12px}#contentForm .admin-field input,#contentForm .admin-field textarea,#contentForm .admin-field select{padding:12px;font-size:13px;border-color:#d8e2e9;transition:border-color .15s,box-shadow .15s}#contentForm .admin-field input:focus,#contentForm .admin-field textarea:focus,#contentForm .admin-field select:focus{outline:0;border-color:#1769aa;box-shadow:0 0 0 3px #1769aa18}#contentForm .admin-field textarea{line-height:1.65;min-height:105px}#contentForm .admin-actions{padding-top:9px;border-top:1px solid #e8eef2}.admin-preview-dialog{width:min(760px,calc(100% - 28px));max-height:88vh;border:0;border-radius:14px;padding:0;box-shadow:0 24px 80px #102a4340}.admin-preview-dialog::backdrop{background:#102a4380;backdrop-filter:blur(3px)}.preview-head{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 22px;background:#fff;border-bottom:1px solid #e5edf2}.preview-head h2{margin:4px 0 0;color:#102a43;font:800 20px Manrope}.preview-body{padding:24px;overflow-wrap:anywhere}.preview-body .preview-category{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:#1769aa;font-weight:800}.preview-body h1{font:800 clamp(24px,4vw,36px) Manrope;line-height:1.2;color:#102a43;margin:10px 0}.preview-body .preview-summary{font-size:16px;line-height:1.7;color:#506779}.preview-body img{display:block;width:100%;max-height:340px;object-fit:cover;border-radius:10px;margin:18px 0}.preview-body .preview-copy{white-space:pre-wrap;line-height:1.8;color:#344d60}.preview-meta{font-size:12px;color:#718391;margin:10px 0 18px}.feature-pick-list{display:grid;gap:7px;max-height:260px;overflow:auto;border:1px solid #e1e8ed;border-radius:8px;padding:10px;background:#f8fafb}.feature-pick{display:flex;align-items:flex-start;gap:9px;padding:8px;border-radius:6px;background:white;font-size:12px}.feature-pick input{margin-top:2px}.feature-pick small{display:block;color:#718391}.home-feature-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.admin-side button.home-nav{border:1px solid #dce7ed;background:#f5f8fa;margin-bottom:7px;color:#102a43}@media(max-width:760px){.home-feature-groups{grid-template-columns:1fr}.preview-body{padding:17px}}
+</style><style>
+/* Admin: matching blue and yellow visual identity */
+body:has(#appPanel:not(.hidden)){background:#f3f6fc!important;color:#243653!important}
+.admin-top{background:linear-gradient(105deg,#0c1e49 0%,#153d83 68%,#1c5bb0 100%)!important;color:#fff!important;border-bottom:3px solid #f4c542!important;box-shadow:0 8px 24px #102a6020!important}
+.admin-brand-mark{background:linear-gradient(145deg,#f4c542,#ffdf78)!important;color:#102a60!important;box-shadow:0 8px 18px #f4c54230!important}
+.admin-brand h1{color:#fff!important}.admin-brand h1 span{background:#fff0b9!important;color:#173f83!important}.admin-brand p{color:#cbd9f3!important}
+.admin-topnav a{color:#d8e4fa!important}.admin-topnav a.active,.admin-topnav a:hover{color:#ffdc6d!important;border-color:#f4c542!important}
+.admin-user-chip{background:#ffffff1b!important;color:#fff!important;border:1px solid #ffffff25}
+.admin-side,.admin-panel,.inspector-card{border-color:#e4eaf4!important;border-radius:16px!important;box-shadow:0 9px 28px #17315f0b!important}
+.admin-side button.active,.admin-side button:hover{background:#edf3ff!important;color:#1d5bb2!important}
+.admin-side button.home-nav{background:#fff8df!important;border-color:#f0d77e!important;color:#775d12!important}
+.admin-panel h2,.admin-panel h3,.inspector-status{color:#102a60!important}
+.metric{background:linear-gradient(145deg,#fff,#f7f9ff)!important;border-color:#e7edf7!important;border-radius:13px!important}
+.metric strong{color:#1c5db5!important}
+.admin-btn{background:linear-gradient(110deg,#174a9b,#2877dc)!important;color:white!important;border-radius:9px!important;box-shadow:0 6px 16px #2468c923}
+.admin-btn.alt{background:#fff3c9!important;color:#6b5310!important;box-shadow:none}
+.admin-field input:focus,.admin-field textarea:focus,.admin-field select:focus{border-color:#2877dc!important;box-shadow:0 0 0 3px #2877dc1b!important}
+.admin-status{background:#eef4ff!important;border-left-color:#f0c43f!important}
+.admin-side button:focus-visible,.admin-btn:focus-visible{outline:3px solid #f4c542!important}
+.inspector-primary{background:linear-gradient(110deg,#f2c23d,#ffdc72)!important;color:#17315f!important;box-shadow:0 7px 18px #e8b92c30!important}
+.inspector-secondary{background:#eef3fb!important;color:#345477!important}
+.inspector-upload{border-color:#dbe5f2!important;color:#205aa6!important}
+.inspector-upload:hover{background:#fff8df!important;border-color:#f0d16a!important}
+.status-dot{background:#f0c13d!important}
+@media(max-width:760px){.admin-top{border-bottom-width:3px!important}.admin-topnav a.active{border-bottom-color:#f4c542!important}}
 </style></head><body>
 <header class="admin-top"><div class="wrap admin-head"><div class="admin-brand"><div class="admin-brand-mark">M</div><div><h1>MOCH SROEDJI <span>CMS</span></h1><p>School Content Management System</p></div></div><nav class="admin-topnav"><a class="active" href="#appPanel">Workspace</a><a href="index.html">Website publik ↗</a><span class="admin-user-chip">Administrator</span></nav><div class="admin-actions"><a class="btn outline" href="index.html">Lihat website ↗</a><button class="admin-btn alt hidden" id="logoutBtn">Keluar</button></div></div></header>
 <main class="wrap admin-main">
