@@ -77,7 +77,7 @@ $("forgotPasswordBtn").onclick=async()=>{
  if(!email){say("Masukkan email akun terlebih dahulu, lalu klik Lupa kata sandi.",true);$("email").focus();return}
  const btn=$("forgotPasswordBtn");btn.disabled=true;
  try{
-  const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+"/admin.html"});
+  const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:"https://web-smk-eta.vercel.app/admin.html"});
   if(error)throw error;
   say("Jika email terdaftar, tautan reset kata sandi telah dikirim. Periksa kotak masuk dan folder spam.",true);
  }catch(e){say("Gagal mengirim tautan reset: "+errText(e),true)}
