@@ -171,7 +171,7 @@ function previewCurrentItem(){
  host.append(cat,h,desc,meta);
  if(imageUrl){const img=document.createElement("img");img.src=imageUrl;img.alt=title;host.append(img);if(imageFile)img.onload=()=>URL.revokeObjectURL(imageUrl)}
  const body=document.createElement("div");body.className="preview-copy";body.textContent=bodyText||"Isi lengkap belum ditambahkan.";host.append(body);
- if($("itemUrl").value.trim()){const link=document.createElement("p");const a=document.createElement("a");a.href=$("itemUrl").value.trim();a.target="_blank";a.rel="noopener";a.textContent="Tautan terkait ↗";link.append(a);host.append(link)}
+ if($("itemUrl").value.trim()){const link=document.createElement("p");const a=document.createElement("a");try{const u=new URL($("itemUrl").value.trim(),location.origin);if(["http:","https:","mailto:","tel:"].includes(u.protocol)){a.href=u.href;if(["http:","https:"].includes(u.protocol)){a.target="_blank";a.rel="noopener"}a.textContent="Tautan terkait ↗";link.append(a);host.append(link)}}catch{}}
  $("previewTitle").textContent="Pratinjau · "+title;
  $("adminPreviewDialog").showModal();
 }
