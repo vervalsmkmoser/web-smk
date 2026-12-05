@@ -4,8 +4,8 @@ Website sekolah berbasis HTML, CSS, dan JavaScript. Vercel digunakan untuk hosti
 
 ## Fitur publik
 - Beranda, profil, visi dan misi sekolah.
-- Program keahlian, fasilitas, guru dan tenaga kependidikan.
-- Berita, pengumuman, agenda, prestasi, ekstrakurikuler dan galeri.
+- Sejarah, struktur organisasi, akreditasi, program keahlian, fasilitas, guru dan tenaga kependidikan.
+- Berita, pengumuman, agenda, prestasi, ekstrakurikuler, OSIS/tata tertib, dan galeri.
 - Pusat unduhan, informasi PKL, BKK dan karier, jejaring alumni.
 - Formulir pertanyaan, aspirasi/pengaduan, buku tamu, dan layanan alumni.
 - Informasi kontak dan tautan lokasi sekolah.
@@ -14,7 +14,7 @@ Website sekolah berbasis HTML, CSS, dan JavaScript. Vercel digunakan untuk hosti
 ## Portal admin
 Buka `/admin` atau `/admin.html`, lalu masuk menggunakan akun Supabase Auth yang sudah terdaftar pada `public.admin_users`.
 
-Dashboard menyediakan pengelolaan program keahlian, guru/staf, fasilitas, berita, pengumuman, agenda, prestasi, ekstrakurikuler, galeri, dokumen, PKL, BKK/karier, profil sekolah, akun pengelola, dan pesan masuk.
+Dashboard menyediakan pengelolaan sejarah, struktur organisasi, akreditasi, program keahlian, guru/staf, fasilitas, berita, pengumuman, agenda, prestasi, ekstrakurikuler, kesiswaan/OSIS/tata tertib, galeri, dokumen, PKL, BKK/karier, profil sekolah, akun pengelola, dan pesan masuk.
 
 ### Hak akses
 - `super_admin`: seluruh pengaturan dan manajemen akun.
