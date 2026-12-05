@@ -101,7 +101,7 @@ $("resetPasswordForm").addEventListener("submit",async e=>{
 $("logoutBtn").onclick=async()=>{await db.auth.signOut();location.reload()};
 if(!db){say("Supabase belum dikonfigurasi. Periksa supabase-config.js.",true)}else{
  db.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){ recoveryMode=true; $("loginPanel").classList.remove("hidden");$("loginForm").classList.add("hidden");$("resetPasswordPanel").classList.remove("hidden");say("Tautan pemulihan valid. Silakan buat kata sandi baru.",true);return}if(session?.user)queueMicrotask(()=>enter(session.user).catch(e=>say("Gagal memuat dashboard: "+errText(e))))});
- db.auth.getSession().then(({data,error})=>{if(error)say(errText(error),true);if(data?.session?.user)enter(data.session.user).catch(e=>say(errText(e)))});
+ db.auth.getSession().then(({data,error})=>{if(error)say(errText(error),true);if(data?.session?.user&&!recoveryMode)enter(data.session.user).catch(e=>say(errText(e)))});
 }
 
 async function loadAdmins(){
