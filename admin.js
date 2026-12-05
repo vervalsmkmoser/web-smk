@@ -16,9 +16,9 @@ function renderNav(){
  const add=(label,action,active=false)=>{const b=document.createElement("button");b.textContent=label;b.className=active?"active":"";b.onclick=action;nav.append(b)};
  add("⚙ Profil & Identitas Sekolah",()=>showPanel("settings"),false);
  modules.forEach(([key,label])=>add("▦ "+label,()=>selectModule(key),key===activeModule));
- add("✉ Pesan & Pengaduan",()=>showPanel("messages"),false);
+ add("♙ Manajemen Akun",()=>showPanel("accounts"),false);\n add("✉ Pesan & Pengaduan",()=>showPanel("messages"),false);
 }
-function showPanel(which){$("editorPanel").classList.toggle("hidden",which!=="editor");$("settingsPanel").classList.toggle("hidden",which!=="settings");$("messagesPanel").classList.toggle("hidden",which!=="messages");document.querySelectorAll("#moduleNav button").forEach(b=>b.classList.remove("active"));if(which==="settings")document.querySelector("#moduleNav button")?.classList.add("active");if(which==="messages")document.querySelector("#moduleNav button:last-child")?.classList.add("active");if(which==="messages")loadSubmissions()}
+function showPanel(which){$("editorPanel").classList.toggle("hidden",which!=="editor");$("settingsPanel").classList.toggle("hidden",which!=="settings");$("messagesPanel").classList.toggle("hidden",which!=="messages");$("accountsPanel").classList.toggle("hidden",which!=="accounts");document.querySelectorAll("#moduleNav button").forEach(b=>b.classList.remove("active"));if(which==="settings")document.querySelector("#moduleNav button")?.classList.add("active");if(which==="messages")document.querySelector("#moduleNav button:last-child")?.classList.add("active");if(which==="messages")loadSubmissions();if(which==="accounts")loadAdmins()}
 async function selectModule(key){activeModule=key;renderNav();showPanel("editor");const m=modules.find(x=>x[0]===key);$("moduleTitle").textContent=m[1];$("moduleHelp").textContent="Kelola "+m[1].toLowerCase()+". Konten berstatus Terbit dapat dilihat publik.";newForm();await loadItems()}
 async function upload(file,folder){if(!file)return null;const types={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"};if(!types[file.type])throw new Error("Format gambar harus JPG, PNG, WebP, atau GIF.");if(file.size>5*1024*1024)throw new Error("Ukuran file maksimal 5 MB.");const path=folder+"/"+Date.now()+"-"+crypto.randomUUID()+"."+types[file.type];const {data,error}=await db.storage.from("school-media").upload(path,file,{upsert:false,contentType:file.type,cacheControl:"3600"});if(error)throw error;return db.storage.from("school-media").getPublicUrl(data.path).data.publicUrl}
 async function loadItems(){
@@ -76,3 +76,22 @@ if(!db){say("Supabase belum dikonfigurasi. Periksa supabase-config.js.",true)}el
  db.auth.onAuthStateChange((_event,session)=>{if(session?.user)queueMicrotask(()=>enter(session.user).catch(e=>say("Gagal memuat dashboard: "+errText(e))))});
  db.auth.getSession().then(({data,error})=>{if(error)say(errText(error),true);if(data?.session?.user)enter(data.session.user).catch(e=>say(errText(e)))});
 }
+
+async function loadAdmins(){
+ const list=$("accountList");list.textContent="Memuat daftar pengelola…";
+ const {data,error}=await db.from("admin_users").select("user_id,email,role,created_at").order("created_at");
+ if(error){list.textContent="Gagal memuat akun: "+errText(error);return}
+ list.replaceChildren();
+ if(!data?.length){list.textContent="Belum ada akun pengelola.";return}
+ data.forEach(a=>{
+  const row=document.createElement("div");row.className="admin-item";const info=document.createElement("div");const name=document.createElement("b");name.textContent=a.email||a.user_id;const uid=document.createElement("small");uid.textContent=a.user_id;info.append(name,uid);
+  const actions=document.createElement("div");actions.className="admin-actions";const role=document.createElement("select");role.className="admin-btn alt";["super_admin","admin","editor","teacher"].forEach(r=>{const o=document.createElement("option");o.value=r;o.textContent={super_admin:"Super Admin",admin:"Admin",editor:"Editor",teacher:"Guru"}[r];if(r===a.role)o.selected=true;role.append(o)});role.onchange=async()=>{const {error}=await db.from("admin_users").update({role:role.value}).eq("user_id",a.user_id);if(error){say("Gagal mengubah hak akses: "+errText(error));loadAdmins()}else say("Hak akses akun diperbarui.")};
+  const del=document.createElement("button");del.className="admin-btn red";del.textContent="Cabut akses";del.disabled=a.user_id===user.id;del.title=del.disabled?"Akun yang sedang digunakan tidak dapat mencabut aksesnya sendiri":"";del.onclick=async()=>{if(!confirm("Cabut akses pengelola untuk "+(a.email||a.user_id)+"?"))return;const {error}=await db.from("admin_users").delete().eq("user_id",a.user_id);if(error)say("Gagal mencabut akses: "+errText(error));else{say("Akses pengelola dicabut.");loadAdmins();refreshMetrics()}};actions.append(role,del);row.append(info,actions);list.append(row)
+ });
+}
+$("accountForm").addEventListener("submit",async e=>{
+ e.preventDefault();const btn=e.submitter;btn.disabled=true;
+ try{const payload={user_id:$("accountUid").value.trim(),email:$("accountEmail").value.trim(),role:$("accountRole").value};const {error}=await db.from("admin_users").insert(payload);if(error)throw error;e.target.reset();say("Akun pengelola berhasil didaftarkan.");await loadAdmins()}
+ catch(e){say("Gagal mendaftarkan akun: "+errText(e)+". Pastikan User ID sudah dibuat di Supabase Authentication.")}
+ finally{btn.disabled=false}
+});
