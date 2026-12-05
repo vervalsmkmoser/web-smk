@@ -5,7 +5,7 @@ const db=supabaseConfigured?createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{p
 const modules=[
  ["history","Sejarah Sekolah"],["structure","Struktur Organisasi"],["accreditation","Akreditasi"],["programs","Program Keahlian"],["staff","Guru & Tenaga Kependidikan"],["facilities","Fasilitas Sekolah"],["news","Berita"],["announcements","Pengumuman"],["events","Agenda & Kalender"],["achievements","Prestasi Siswa"],["extracurriculars","Ekstrakurikuler & OSIS"],["student_affairs","Kesiswaan, Tata Tertib & OSIS"],["gallery","Galeri Foto"],["downloads","Dokumen & Unduhan"],["internships","Informasi PKL"],["careers","BKK & Lowongan Kerja"]
 ];
-let user=null,activeModule="programs",editing=null,currentRole="editor";
+let user=null,activeModule="programs",editing=null,currentRole="editor",recoveryMode=location.hash.includes("type=recovery");
 const say=(m,login=false)=>{const el=$(login?"loginStatus":"globalStatus");if(el){el.textContent=m;el.classList.remove("hidden")}};
 const errText=e=>e?.message||String(e||"Terjadi kesalahan");
 function escape(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -99,7 +99,7 @@ $("resetPasswordForm").addEventListener("submit",async e=>{
 });
 $("logoutBtn").onclick=async()=>{await db.auth.signOut();location.reload()};
 if(!db){say("Supabase belum dikonfigurasi. Periksa supabase-config.js.",true)}else{
- db.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){ $("loginPanel").classList.remove("hidden");$("loginForm").classList.add("hidden");$("resetPasswordPanel").classList.remove("hidden");say("Tautan pemulihan valid. Silakan buat kata sandi baru.",true);return}if(session?.user)queueMicrotask(()=>enter(session.user).catch(e=>say("Gagal memuat dashboard: "+errText(e))))});
+ db.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){ recoveryMode=true; $("loginPanel").classList.remove("hidden");$("loginForm").classList.add("hidden");$("resetPasswordPanel").classList.remove("hidden");say("Tautan pemulihan valid. Silakan buat kata sandi baru.",true);return}if(session?.user)queueMicrotask(()=>enter(session.user).catch(e=>say("Gagal memuat dashboard: "+errText(e))))});
  db.auth.getSession().then(({data,error})=>{if(error)say(errText(error),true);if(data?.session?.user)enter(data.session.user).catch(e=>say(errText(e)))});
 }
 
