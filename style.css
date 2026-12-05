@@ -4,3 +4,21 @@
 @media(max-width:680px){.portal-tools-inner{padding-top:9px;padding-bottom:9px;flex-wrap:wrap;gap:9px}.site-search{flex-basis:100%;max-width:none}.portal-tools-inner>a{font-size:10px}.ticker-inner{gap:8px;font-size:10px}.ticker-inner span{line-height:1.35}.ticker-inner a{font-size:10px}.content-dialog{padding:20px}}
 
 .page-heading{background:linear-gradient(120deg,#f3f7fa,#fff);border-bottom:1px solid var(--line);padding:48px 0 28px}.page-heading h1{font:800 clamp(30px,4vw,46px)/1.15 Manrope;color:var(--navy);margin:10px 0}.page-heading p{max-width:720px;color:var(--muted);margin:0}.breadcrumbs{font-size:11px;color:var(--muted);margin-top:17px}.breadcrumbs a{color:var(--blue);font-weight:700}.breadcrumbs span{padding:0 7px}.site-header nav a[aria-current=page]{color:var(--blue);font-weight:800}.page-heading+.section{padding-top:45px}
+
+
+/* UX tahap lanjutan: navigasi kontekstual per halaman */
+.page-local-nav{margin-top:22px;padding-top:16px;border-top:1px solid var(--line);display:flex;align-items:flex-start;gap:16px}
+.page-local-nav>span{font-size:9px;font-weight:800;letter-spacing:.13em;color:var(--muted);white-space:nowrap;padding-top:9px}
+.page-local-links{display:flex;gap:8px;flex-wrap:wrap}
+.page-local-links a{display:inline-flex;align-items:center;border:1px solid #dce5eb;border-radius:999px;padding:7px 11px;background:#fff;color:var(--navy);font-size:10px;font-weight:700;transition:.2s}
+.page-local-links a:hover{background:var(--navy);border-color:var(--navy);color:#fff}
+.page-journeys{background:#f5f8fa;border-top:1px solid var(--line)}
+.journey-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+.journey-card{position:relative;display:flex;flex-direction:column;gap:7px;min-height:112px;padding:20px;border:1px solid var(--line);border-radius:10px;background:#fff;transition:transform .2s,box-shadow .2s}
+.journey-card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.journey-card b{font:800 15px Manrope;color:var(--navy);padding-right:22px}
+.journey-card span{font-size:11px;line-height:1.6;color:var(--muted);max-width:260px}
+.journey-card i{position:absolute;right:18px;top:18px;font-style:normal;color:var(--blue);font-size:17px}
+.gallery-item{border:0;padding:0;text-align:left;cursor:pointer}
+.gallery-item:focus-visible{outline:3px solid #d8ad52;outline-offset:3px}
+@media(max-width:680px){.page-local-nav{display:block}.page-local-nav>span{display:block;margin-bottom:9px}.page-local-links{gap:6px}.page-local-links a{font-size:9px;padding:7px 9px}.journey-grid{grid-template-columns:1fr}.journey-card{min-height:90px}}
