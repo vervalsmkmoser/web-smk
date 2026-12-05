@@ -21,7 +21,7 @@ function card(item, icon) {
   const title=document.createElement("h3");title.textContent=item.title||"Informasi sekolah";
   const desc=document.createElement("p");desc.textContent=item.summary||c.body||"";
   body.append(meta,title,desc);
-  if(c.url){const a=document.createElement("a");a.href=c.url;a.target="_blank";a.rel="noopener";a.textContent="Lihat informasi ↗";body.append(a)}
+  const safeUrl=safeContentUrl(c.url);if(safeUrl){const a=document.createElement("a");a.href=safeUrl;if(/^https?:/.test(safeUrl)){a.target="_blank";a.rel="noopener"}a.textContent="Lihat informasi ↗";body.append(a)}
   const detail=document.createElement("button");detail.type="button";detail.textContent="Baca selengkapnya ↗";detail.addEventListener("click",()=>openDetail(item));body.append(detail);
   article.append(visual,body);return article;
 }
@@ -33,7 +33,7 @@ function openDetail(item){
  host.append(meta,title);
  const image=item.image_url||c.image_url;if(image){const img=document.createElement("img");img.className="dialog-content-image";img.src=image;img.alt=item.title||"Dokumentasi sekolah";host.append(img)}
  const body=document.createElement("div");body.className="dialog-content-body";body.textContent=c.body||item.summary||"Informasi lengkap belum tersedia.";host.append(body);
- if(c.url){const a=document.createElement("a");a.className="text-arrow";a.href=c.url;a.target="_blank";a.rel="noopener";a.textContent="Buka tautan terkait ↗";host.append(a)}
+ const safeUrl=safeContentUrl(c.url);if(safeUrl){const a=document.createElement("a");a.className="text-arrow";a.href=safeUrl;if(/^https?:/.test(safeUrl)){a.target="_blank";a.rel="noopener"}a.textContent="Buka tautan terkait ↗";host.append(a)}
  dialog.showModal();
 }
 function renderNewsCards(items,icon){
@@ -70,7 +70,7 @@ function renderEvents(items){
 function renderCompact(target,items){
  const el=$(target);if(!el)return;el.replaceChildren();
  if(!items.length){el.textContent="Belum ada informasi yang diterbitkan.";return}
- items.forEach(i=>{const a=document.createElement("a");a.href=i.content?.url||"#";a.textContent=i.title+(i.summary?" — "+i.summary:"");if(i.content?.url){a.target="_blank";a.rel="noopener"}el.append(a)});
+ items.forEach(i=>{const a=document.createElement("a");const url=safeContentUrl(i.content?.url);a.href=url||"#";a.textContent=i.title+(i.summary?" — "+i.summary:"");if(url&&/^https?:/.test(url)){a.target="_blank";a.rel="noopener"}el.append(a)});
 }
 async function loadSite(){
  if(!db)return;
