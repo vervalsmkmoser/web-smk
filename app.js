@@ -165,3 +165,60 @@ if (headingWrap) {
    wrap.append(heading,grid);section.append(wrap);document.querySelector("main")?.append(section);
  }
 }
+
+
+// Aksesibilitas dan kenyamanan navigasi lintas halaman.
+const mainNav = document.getElementById("mainNav");
+if (mainNav) mainNav.setAttribute("aria-label", "Navigasi utama");
+
+const skipLink = document.createElement("a");
+skipLink.className = "skip-link";
+skipLink.href = "#main-content";
+skipLink.textContent = "Lewati ke konten utama";
+document.body.prepend(skipLink);
+const mainContent = document.querySelector("main");
+if (mainContent) {
+  mainContent.id = "main-content";
+  mainContent.setAttribute("tabindex", "-1");
+}
+
+const readingProgress = document.createElement("div");
+readingProgress.className = "reading-progress";
+readingProgress.setAttribute("aria-hidden", "true");
+const readingProgressBar = document.createElement("span");
+readingProgress.append(readingProgressBar);
+document.body.append(readingProgress);
+
+const backToTop = document.createElement("button");
+backToTop.className = "back-to-top";
+backToTop.type = "button";
+backToTop.textContent = "↑";
+backToTop.setAttribute("aria-label", "Kembali ke bagian atas");
+backToTop.hidden = true;
+backToTop.addEventListener("click", () => window.scrollTo({top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}));
+document.body.append(backToTop);
+
+let scrollTicking = false;
+const updateScrollUI = () => {
+  if (scrollTicking) return;
+  scrollTicking = true;
+  window.requestAnimationFrame(() => {
+    const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+    const progress = scrollable > 0 ? Math.min(100, Math.max(0, window.scrollY / scrollable * 100)) : 0;
+    readingProgressBar.style.width = progress + "%";
+    backToTop.hidden = window.scrollY < 520;
+    scrollTicking = false;
+  });
+};
+window.addEventListener("scroll", updateScrollUI, {passive: true});
+window.addEventListener("resize", updateScrollUI);
+updateScrollUI();
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && mainNav?.classList.contains("open")) {
+    mainNav.classList.remove("open");
+    document.getElementById("menuToggle")?.setAttribute("aria-expanded", "false");
+    const toggle = document.getElementById("menuToggle");
+    if (toggle) { toggle.textContent = "☰"; toggle.focus(); }
+  }
+});
