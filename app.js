@@ -84,7 +84,7 @@ async function loadSite(){
     const el=$(target);el.replaceChildren();
     const photos=data.filter(x=>x.image_url||x.content?.image_url);
     if(!photos.length){el.innerHTML='<div class="empty-state">Belum ada foto yang diterbitkan.</div>';return}
-    photos.forEach(i=>{const tile=document.createElement("div");tile.className="gallery-item";const img=document.createElement("img");img.src=i.image_url||i.content.image_url;img.alt=i.title;img.loading="lazy";const label=document.createElement("span");label.textContent=i.title;tile.append(img,label);el.append(tile)});
+    photos.forEach(i=>{const tile=document.createElement("button");tile.type="button";tile.className="gallery-item";tile.setAttribute("aria-label","Lihat foto: "+i.title);const img=document.createElement("img");img.src=i.image_url||i.content.image_url;img.alt=i.title;img.loading="lazy";const label=document.createElement("span");label.textContent=i.title;tile.append(img,label);tile.addEventListener("click",()=>openDetail(i));el.append(tile)});
    }else if(key==="news"){
     const legacyItems=(legacy||[]).map(n=>({collection:"news",title:n.title,summary:n.body,content:{category:n.type,date:n.date_label},image_url:n.image_url,created_at:n.created_at}));
     renderCards(target,[...data,...legacyItems].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)).slice(0,6),icon);
@@ -114,3 +114,54 @@ document.querySelectorAll("#mainNav a").forEach(link=>{
  const target=new URL(link.href,location.href).pathname.split("/").pop();
  if(target===currentPage){link.setAttribute("aria-current","page");}
 });
+
+
+// UX tahap lanjutan: navigasi dalam halaman, jalur eksplorasi, dan galeri aksesibel.
+const pageJourneys = {
+ "profil.html":[["Akademik","akademik.html","Kenali program keahlian dan fasilitas."],["Kesiswaan","kesiswaan.html","Lihat kegiatan dan pengembangan siswa."],["Kontak","kontak.html","Temukan alamat dan kanal komunikasi."]],
+ "akademik.html":[["Profil Sekolah","profil.html","Kenali identitas dan arah pendidikan."],["Kesiswaan","kesiswaan.html","Lihat pengalaman belajar di luar kelas."],["Industri & Karier","industri.html","Pelajari hubungan pembelajaran dengan dunia kerja."]],
+ "kesiswaan.html":[["Akademik","akademik.html","Lihat program dan lingkungan belajar."],["Galeri","galeri.html","Jelajahi dokumentasi kegiatan sekolah."],["Informasi","informasi.html","Ikuti berita dan agenda terbaru."]],
+ "industri.html":[["Akademik","akademik.html","Kenali kompetensi pembelajaran."],["Layanan","layanan.html","Akses layanan dan dokumen sekolah."],["Kontak","kontak.html","Hubungi pihak sekolah."]],
+ "informasi.html":[["Galeri","galeri.html","Lihat dokumentasi kegiatan."],["Kesiswaan","kesiswaan.html","Kenali aktivitas dan prestasi siswa."],["Layanan","layanan.html","Akses layanan informasi sekolah."]],
+ "layanan.html":[["Kontak","kontak.html","Lihat kanal komunikasi resmi."],["Informasi","informasi.html","Baca berita dan pengumuman."],["Profil","profil.html","Kenali sekolah lebih dekat."]],
+ "galeri.html":[["Kesiswaan","kesiswaan.html","Lihat kegiatan dan pengembangan siswa."],["Informasi","informasi.html","Baca cerita di balik kegiatan."],["Akademik","akademik.html","Kenali program pembelajaran."]],
+ "kontak.html":[["Profil","profil.html","Kenali identitas sekolah."],["Layanan","layanan.html","Kirim pertanyaan atau aspirasi."],["Informasi","informasi.html","Ikuti kabar resmi sekolah."]]
+};
+const slugify = value => (value||"bagian").toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const headingWrap = document.querySelector(".page-heading .wrap");
+if (headingWrap) {
+ const sections = [...document.querySelectorAll("main section")].filter(section=>section.querySelector("h2"));
+ const localNav = document.createElement("nav");
+ localNav.className = "page-local-nav";
+ localNav.setAttribute("aria-label","Navigasi bagian halaman");
+ const label = document.createElement("span");
+ label.textContent = "JELAJAHI HALAMAN";
+ localNav.append(label);
+ const links = document.createElement("div");
+ links.className = "page-local-links";
+ sections.forEach((section,index)=>{
+   const heading=section.querySelector("h2");
+   if(!section.id) section.id=slugify(heading.textContent)+"-"+(index+1);
+   const a=document.createElement("a");a.href="#"+section.id;a.textContent=heading.textContent;links.append(a);
+ });
+ localNav.append(links);
+ if(sections.length) headingWrap.append(localNav);
+ const journeys=pageJourneys[currentPage]||[];
+ if(journeys.length){
+   const section=document.createElement("section");section.className="section page-journeys";
+   const wrap=document.createElement("div");wrap.className="wrap";
+   const heading=document.createElement("div");heading.className="section-heading";
+   const title=document.createElement("div");title.innerHTML='<span class="kicker">LANJUTKAN EKSPLORASI</span><h2>Jelajahi Bagian Lain</h2>';
+   const intro=document.createElement("p");intro.textContent="Temukan informasi lain melalui halaman terkait di portal sekolah.";
+   heading.append(title,intro);
+   const grid=document.createElement("div");grid.className="journey-grid";
+   journeys.forEach(([name,url,description])=>{
+     const a=document.createElement("a");a.className="journey-card";a.href=url;
+     const strong=document.createElement("b");strong.textContent=name;
+     const p=document.createElement("span");p.textContent=description;
+     const arrow=document.createElement("i");arrow.textContent="↗";
+     a.append(strong,p,arrow);grid.append(a);
+   });
+   wrap.append(heading,grid);section.append(wrap);document.querySelector("main")?.append(section);
+ }
+}
