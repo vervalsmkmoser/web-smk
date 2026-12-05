@@ -3,7 +3,7 @@ import {SUPABASE_URL,SUPABASE_ANON_KEY,supabaseConfigured} from "./supabase-conf
 const $=id=>document.getElementById(id);
 const db=supabaseConfigured?createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
 const modules=[
- ["programs","Program Keahlian"],["staff","Guru & Tenaga Kependidikan"],["facilities","Fasilitas Sekolah"],["news","Berita"],["announcements","Pengumuman"],["events","Agenda & Kalender"],["achievements","Prestasi Siswa"],["extracurriculars","Ekstrakurikuler & OSIS"],["gallery","Galeri Foto"],["downloads","Dokumen & Unduhan"],["internships","Informasi PKL"],["careers","BKK & Lowongan Kerja"]
+ ["history","Sejarah Sekolah"],["structure","Struktur Organisasi"],["accreditation","Akreditasi"],["programs","Program Keahlian"],["staff","Guru & Tenaga Kependidikan"],["facilities","Fasilitas Sekolah"],["news","Berita"],["announcements","Pengumuman"],["events","Agenda & Kalender"],["achievements","Prestasi Siswa"],["extracurriculars","Ekstrakurikuler & OSIS"],["student_affairs","Kesiswaan, Tata Tertib & OSIS"],["gallery","Galeri Foto"],["downloads","Dokumen & Unduhan"],["internships","Informasi PKL"],["careers","BKK & Lowongan Kerja"]
 ];
 let user=null,activeModule="programs",editing=null,currentRole="editor";
 const say=(m,login=false)=>{const el=$(login?"loginStatus":"globalStatus");if(el){el.textContent=m;el.classList.remove("hidden")}};
