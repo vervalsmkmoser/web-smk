@@ -75,10 +75,9 @@ function renderCompact(target,items){
 async function loadSite(){
  if(!db)return;
  try{
-  const [{data:settings},{data:items},{data:legacy}] = await Promise.all([
+  const [{data:settings},{data:items}] = await Promise.all([
    db.from("site_settings").select("*").eq("id","site").maybeSingle(),
-   db.from("cms_items").select("*").eq("status","published").order("sort_order").order("created_at",{ascending:false}),
-   db.from("news").select("id,title,type,date_label,body,image_url,created_at").eq("status","published").order("created_at",{ascending:false}).limit(12)
+   db.from("cms_items").select("*").eq("status","published").order("sort_order").order("created_at",{ascending:false})
   ]);
   if(settings){
    const set=(id,v)=>{if($(id)&&v)$(id).textContent=v};
@@ -90,7 +89,7 @@ async function loadSite(){
   const all=items||[];
   const announcement=all.filter(x=>x.collection==="announcements"||x.collection==="news").slice(0,4);
   if(announcement.length){$("announcementTickerText").textContent=announcement.map(x=>x.title).join("  •  ")}
-  const searchItems=[...all,...(legacy||[]).map(n=>({collection:"news",title:n.title,summary:n.body,content:{category:n.type,body:n.body},image_url:n.image_url}))];
+  const searchItems=all;
   const searchInput=$("siteSearchInput"),searchResults=$("searchResults");
   const runSearch=()=>{const q=(searchInput?.value||"").trim().toLowerCase();if(!q){searchResults?.classList.add("hidden");return}const matches=searchItems.filter(x=>(x.title+" "+(x.summary||"")+" "+(x.content?.body||"")+" "+(x.content?.category||"")+" "+x.collection).toLowerCase().includes(q)).slice(0,8);if(!searchResults)return;searchResults.replaceChildren();if(!matches.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent="Tidak ada informasi yang cocok. Coba kata kunci lain.";searchResults.append(empty)}else matches.forEach(item=>{const b=document.createElement("button");b.type="button";b.className="search-result";const title=document.createElement("b");title.textContent=item.title;const sub=document.createElement("small");sub.textContent=item.collection+" · "+(item.summary||"Informasi sekolah").slice(0,120);b.append(title,sub);b.addEventListener("click",()=>{openDetail(item);searchResults.classList.add("hidden")});searchResults.append(b)});searchResults.classList.remove("hidden")};
   searchInput?.addEventListener("input",runSearch);$("siteSearchForm")?.addEventListener("submit",e=>{e.preventDefault();runSearch()});
@@ -107,8 +106,7 @@ async function loadSite(){
     if(!photos.length){el.innerHTML='<div class="empty-state">Belum ada foto yang diterbitkan.</div>';return}
     photos.forEach(i=>{const tile=document.createElement("button");tile.type="button";tile.className="gallery-item";tile.setAttribute("aria-label","Lihat foto: "+i.title);const img=document.createElement("img");img.src=i.image_url||i.content.image_url;img.alt=i.title;img.loading="lazy";const label=document.createElement("span");label.textContent=i.title;tile.append(img,label);tile.addEventListener("click",()=>openDetail(i));el.append(tile)});
    }else if(key==="news"){
-    const legacyItems=(legacy||[]).map(n=>({collection:"news",title:n.title,summary:n.body,content:{category:n.type,date:n.date_label},image_url:n.image_url,created_at:n.created_at}));
-    renderNewsCards([...data,...legacyItems].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)),icon);
+    renderNewsCards(data.sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)),icon);
    }else renderCards(target,data,icon);
   });
  }catch(e){console.warn("Portal sekolah belum dapat memuat seluruh konten:",e)}
