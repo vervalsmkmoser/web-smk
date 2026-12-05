@@ -22,7 +22,19 @@ function card(item, icon) {
   const desc=document.createElement("p");desc.textContent=item.summary||c.body||"";
   body.append(meta,title,desc);
   if(c.url){const a=document.createElement("a");a.href=c.url;a.target="_blank";a.rel="noopener";a.textContent="Lihat informasi ↗";body.append(a)}
+  const detail=document.createElement("button");detail.type="button";detail.textContent="Baca selengkapnya ↗";detail.addEventListener("click",()=>openDetail(item));body.append(detail);
   article.append(visual,body);return article;
+}
+function openDetail(item){
+ const dialog=$("contentDialog"),host=$("dialogContent");if(!dialog||!host)return;
+ host.replaceChildren();const c=item.content||{};
+ const meta=document.createElement("div");meta.className="dialog-content-meta";meta.textContent=c.category||item.collection||"Informasi sekolah";
+ const title=document.createElement("h2");title.className="dialog-content-title";title.textContent=item.title||"Informasi sekolah";
+ host.append(meta,title);
+ const image=item.image_url||c.image_url;if(image){const img=document.createElement("img");img.className="dialog-content-image";img.src=image;img.alt=item.title||"Dokumentasi sekolah";host.append(img)}
+ const body=document.createElement("div");body.className="dialog-content-body";body.textContent=c.body||item.summary||"Informasi lengkap belum tersedia.";host.append(body);
+ if(c.url){const a=document.createElement("a");a.className="text-arrow";a.href=c.url;a.target="_blank";a.rel="noopener";a.textContent="Buka tautan terkait ↗";host.append(a)}
+ dialog.showModal();
 }
 function renderCards(target,items,icon){
  const el=$(target);if(!el)return;el.replaceChildren();
@@ -55,6 +67,13 @@ async function loadSite(){
    if(settings.address)$("mapLink").href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(settings.school_name+" "+settings.address);
   }
   const all=items||[];
+  const announcement=all.filter(x=>x.collection==="announcements"||x.collection==="news").slice(0,4);
+  if(announcement.length){$("announcementTickerText").textContent=announcement.map(x=>x.title).join("  •  ")}
+  const searchItems=[...all,...(legacy||[]).map(n=>({collection:"news",title:n.title,summary:n.body,content:{category:n.type,body:n.body},image_url:n.image_url}))];
+  const searchInput=$("siteSearchInput"),searchResults=$("searchResults");
+  const runSearch=()=>{const q=(searchInput?.value||"").trim().toLowerCase();if(!q){searchResults?.classList.add("hidden");return}const matches=searchItems.filter(x=>(x.title+" "+(x.summary||"")+" "+(x.content?.body||"")+" "+x.collection).toLowerCase().includes(q)).slice(0,8);if(!searchResults)return;searchResults.replaceChildren();if(!matches.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent="Tidak ada informasi yang cocok. Coba kata kunci lain.";searchResults.append(empty)}else matches.forEach(item=>{const b=document.createElement("button");b.type="button";b.className="search-result";const title=document.createElement("b");title.textContent=item.title;const sub=document.createElement("small");sub.textContent=item.collection+" · "+(item.summary||"Informasi sekolah").slice(0,120);b.append(title,sub);b.addEventListener("click",()=>{openDetail(item);searchResults.classList.add("hidden")});searchResults.append(b)});searchResults.classList.remove("hidden")};
+  searchInput?.addEventListener("input",runSearch);$("siteSearchForm")?.addEventListener("submit",e=>{e.preventDefault();runSearch()});
+  document.addEventListener("click",e=>{if(!e.target.closest(".portal-tools-inner"))searchResults?.classList.add("hidden")});
   modules.forEach(([key,label,icon,target])=>{
    const data=all.filter(x=>key==="news"?(x.collection==="news"||x.collection==="announcements"):x.collection===key);
    if(key==="events")renderEvents(data);
@@ -73,6 +92,8 @@ async function loadSite(){
   });
  }catch(e){console.warn("Portal sekolah belum dapat memuat seluruh konten:",e)}
 }
+$("closeContentDialog")?.addEventListener("click",()=>$("contentDialog")?.close());
+$("contentDialog")?.addEventListener("click",e=>{if(e.target===$("contentDialog"))$("contentDialog").close()});
 $("menuToggle")?.addEventListener("click",()=>{const nav=$("mainNav");const open=nav.classList.toggle("open");$("menuToggle").setAttribute("aria-expanded",String(open));$("menuToggle").textContent=open?"×":"☰"});
 $("mainNav")?.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{$("mainNav").classList.remove("open");$("menuToggle")?.setAttribute("aria-expanded","false")}));
 $("year").textContent=new Date().getFullYear();
