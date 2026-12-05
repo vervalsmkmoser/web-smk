@@ -13,6 +13,7 @@ create table if not exists public.admin_users(
 );
 alter table public.admin_users add column if not exists email text;
 alter table public.admin_users add column if not exists role text not null default 'editor';
+create unique index if not exists admin_users_email_unique on public.admin_users(email) where email is not null and email<>'';
 create table if not exists public.news(
  id uuid primary key default gen_random_uuid(),title text not null,type text not null default 'Berita',
  date_label text not null default '',body text not null,image_url text,
@@ -70,10 +71,11 @@ alter table public.school_submissions enable row level security;
 alter table public.site_visits enable row level security;
 
 drop policy if exists "users can read own admin membership" on public.admin_users;
-create policy "users can read own admin membership" on public.admin_users for select to authenticated using(user_id=(select auth.uid()));
 drop policy if exists "super admins manage memberships" on public.admin_users;
-create policy "super admins manage memberships" on public.admin_users for all to authenticated
-using(private.has_school_role(array['super_admin'])) with check(private.has_school_role(array['super_admin']));
+create policy "members read permitted memberships" on public.admin_users for select to authenticated using(user_id=(select auth.uid()) or private.has_school_role(array['super_admin']));
+create policy "super admins add memberships" on public.admin_users for insert to authenticated with check(private.has_school_role(array['super_admin']));
+create policy "super admins update memberships" on public.admin_users for update to authenticated using(private.has_school_role(array['super_admin'])) with check(private.has_school_role(array['super_admin']));
+create policy "super admins delete memberships" on public.admin_users for delete to authenticated using(private.has_school_role(array['super_admin']));
 
 drop policy if exists "public can read published news" on public.news;
 create policy "public can read published news" on public.news for select to anon using(status='published');
