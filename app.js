@@ -108,3 +108,9 @@ $("publicForm")?.addEventListener("submit",async e=>{
  finally{button.disabled=false;button.textContent="Kirim ke sekolah ↗"}
 });
 if(db){loadSite();db.from("site_visits").insert({path:location.pathname+location.hash}).then(()=>{}).catch(()=>{})}
+
+const currentPage=location.pathname.split("/").pop()||"index.html";
+document.querySelectorAll("#mainNav a").forEach(link=>{
+ const target=new URL(link.href,location.href).pathname.split("/").pop();
+ if(target===currentPage){link.setAttribute("aria-current","page");}
+});
