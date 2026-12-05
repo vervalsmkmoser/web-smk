@@ -5,12 +5,12 @@ const db=supabaseConfigured?createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{p
 const modules=[
  ["history","Sejarah Sekolah"],["structure","Struktur Organisasi"],["accreditation","Akreditasi"],["programs","Program Keahlian"],["staff","Guru & Tenaga Kependidikan"],["facilities","Fasilitas Sekolah"],["news","Berita"],["announcements","Pengumuman"],["events","Agenda & Kalender"],["achievements","Prestasi Siswa"],["extracurriculars","Ekstrakurikuler & OSIS"],["student_affairs","Kesiswaan, Tata Tertib & OSIS"],["gallery","Galeri Foto"],["downloads","Dokumen & Unduhan"],["internships","Informasi PKL"],["careers","BKK & Lowongan Kerja"]
 ];
-let user=null,activeModule="programs",editing=null,currentRole="editor",recoveryMode=location.hash.includes("type=recovery");
+let user=null,activeModule="programs",editing=null,currentRole="editor",allItems=[],recoveryMode=location.hash.includes("type=recovery");
 const say=(m,login=false)=>{const el=$(login?"loginStatus":"globalStatus");if(el){el.textContent=m;el.classList.remove("hidden")}};
 const errText=e=>e?.message||String(e||"Terjadi kesalahan");
 function escape(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function field(id,value){if($(id))$(id).value=value??""}
-function newForm(){editing=null;$("contentForm").reset();$("itemId").value="";$("itemStatus").value="draft"}
+function newForm(){editing=null;$("contentForm").reset();$("itemId").value="";$("itemStatus").value="draft";field("itemSort",0);if($("mediaPreview"))$("mediaPreview").textContent="Belum ada media baru dipilih."}
 function renderNav(){
  const nav=$("moduleNav");nav.replaceChildren();
  const add=(label,action,active=false)=>{const b=document.createElement("button");b.textContent=label;b.className=active?"active":"";b.onclick=action;nav.append(b)};
@@ -21,7 +21,18 @@ function renderNav(){
 }
 function showPanel(which){$("editorPanel").classList.toggle("hidden",which!=="editor");$("settingsPanel").classList.toggle("hidden",which!=="settings");$("messagesPanel").classList.toggle("hidden",which!=="messages");$("accountsPanel").classList.toggle("hidden",which!=="accounts");document.querySelectorAll("#moduleNav button").forEach(b=>b.classList.remove("active"));if(which==="settings")document.querySelector("#moduleNav button")?.classList.add("active");if(which==="messages")document.querySelector("#moduleNav button:last-child")?.classList.add("active");if(which==="messages")loadSubmissions();if(which==="accounts")loadAdmins()}
 async function selectModule(key){activeModule=key;renderNav();showPanel("editor");const m=modules.find(x=>x[0]===key);$("moduleTitle").textContent=m[1];$("moduleHelp").textContent="Kelola "+m[1].toLowerCase()+". Konten berstatus Terbit dapat dilihat publik.";newForm();await loadItems()}
-async function upload(file,folder){if(!file)return null;const types={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"};if(!types[file.type])throw new Error("Format gambar harus JPG, PNG, WebP, atau GIF.");if(file.size>5*1024*1024)throw new Error("Ukuran file maksimal 5 MB.");const path=folder+"/"+Date.now()+"-"+crypto.randomUUID()+"."+types[file.type];const {data,error}=await db.storage.from("school-media").upload(path,file,{upsert:false,contentType:file.type,cacheControl:"3600"});if(error)throw error;return db.storage.from("school-media").getPublicUrl(data.path).data.publicUrl}
+async function upload(file,folder){
+ if(!file)return null;
+ const imageTypes={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"};
+ const isPdf=file.type==="application/pdf";
+ const ext=isPdf?"pdf":imageTypes[file.type];
+ if(!ext)throw new Error("Format file tidak didukung. Gunakan JPG, PNG, WebP, GIF, atau PDF.");
+ if(file.size>(isPdf?15:5)*1024*1024)throw new Error("Ukuran "+(isPdf?"PDF":"gambar")+" melebihi batas yang diizinkan.");
+ const path=folder+"/"+Date.now()+"-"+crypto.randomUUID()+"."+ext;
+ const {data,error}=await db.storage.from("school-media").upload(path,file,{upsert:false,contentType:file.type,cacheControl:"3600"});
+ if(error)throw error;
+ return db.storage.from("school-media").getPublicUrl(data.path).data.publicUrl
+}
 async function loadItems(){
  const list=$("contentList");list.textContent="Memuat konten…";
  const {data,error}=await db.from("cms_items").select("*").eq("collection",activeModule).order("created_at",{ascending:false});
@@ -33,7 +44,17 @@ async function loadItems(){
   const actions=document.createElement("div");actions.className="admin-actions";const edit=document.createElement("button");edit.className="admin-btn alt";edit.textContent="Edit";edit.onclick=()=>fill(item);const del=document.createElement("button");del.className="admin-btn red";del.textContent="Hapus";del.disabled=!["super_admin","admin"].includes(currentRole);del.title=del.disabled?"Hak akses Anda tidak mencakup penghapusan konten":"";del.onclick=async()=>{if(!confirm("Hapus konten "+item.title+"?"))return;const {error}=await db.from("cms_items").delete().eq("id",item.id);if(error)say("Gagal menghapus: "+errText(error));else{say("Konten dihapus.");loadItems();refreshMetrics()}};actions.append(edit,del);row.append(info,actions);list.append(row)
  });
 }
-function fill(item){editing=item;field("itemId",item.id);field("itemTitle",item.title);field("itemStatus",item.status);field("itemSummary",item.summary);field("itemCategory",item.content?.category);field("itemDate",item.event_date||"");field("itemMeta",item.content?.time||item.content?.location||"");field("itemUrl",item.content?.url);field("itemBody",item.content?.body);window.scrollTo({top:0,behavior:"smooth"})}
+function fill(item){
+ editing=item;field("itemId",item.id);field("itemTitle",item.title);field("itemStatus",item.status);field("itemSummary",item.summary);
+ field("itemCategory",item.content?.category);field("itemDate",item.event_date||"");field("itemMeta",item.content?.time||item.content?.location||"");
+ field("itemUrl",item.content?.url);field("itemBody",item.content?.body);field("itemSort",item.sort_order??0);
+ if($("mediaPreview"))$("mediaPreview").textContent=[item.image_url?"Foto tersimpan":"",item.content?.url?"Tautan dokumen tersimpan":""].filter(Boolean).join(" · ")||"Belum ada media tersimpan.";
+ window.scrollTo({top:0,behavior:"smooth"})
+}
+$("contentSearch")?.addEventListener("input",renderItemList);
+$("contentStatusFilter")?.addEventListener("change",renderItemList);
+$("itemImage")?.addEventListener("change",()=>{const f=$("itemImage").files?.[0];if($("mediaPreview"))$("mediaPreview").textContent=f?"Foto dipilih: "+f.name:"Tidak ada foto baru dipilih."});
+$("itemFile")?.addEventListener("change",()=>{const f=$("itemFile").files?.[0];if($("mediaPreview"))$("mediaPreview").textContent=f?"File dipilih: "+f.name:"Tidak ada file baru dipilih."});
 $("newItemBtn").onclick=newForm;
 $("contentForm").addEventListener("submit",async e=>{
  e.preventDefault();const btn=e.submitter;btn.disabled=true;btn.textContent="Menyimpan…";
@@ -49,11 +70,11 @@ $("contentForm").addEventListener("submit",async e=>{
 });
 async function loadSettings(){
  const {data,error}=await db.from("site_settings").select("*").eq("id","site").maybeSingle();if(error)throw error;
- const keys=["school_name","major_name","address","phone","email","hours","hero_title","hero_subtitle","about_title","about_text","vision","mission"];keys.forEach(k=>field(k,data?.[k]||""));
+ const keys=["school_name","major_name","address","phone","hours","hero_title","hero_subtitle","about_title","about_text","vision","mission"];keys.forEach(k=>field(k,data?.[k]||""));field("school_email",data?.email||"");
 }
 $("settingsForm").addEventListener("submit",async e=>{
  e.preventDefault();const btn=e.submitter;btn.disabled=true;
- try{const keys=["school_name","major_name","address","phone","email","hours","hero_title","hero_subtitle","about_title","about_text","vision","mission"];const payload={id:"site",updated_at:new Date().toISOString()};keys.forEach(k=>payload[k]=$(k).value.trim());const file=$("logoFile").files?.[0];if(file)payload.logo_url=await upload(file,"school");const {error}=await db.from("site_settings").upsert(payload,{onConflict:"id"});if(error)throw error;say("Profil sekolah berhasil diperbarui.")}
+ try{const keys=["school_name","major_name","address","phone","hours","hero_title","hero_subtitle","about_title","about_text","vision","mission"];const payload={id:"site",updated_at:new Date().toISOString()};keys.forEach(k=>payload[k]=$(k).value.trim());payload.email=$("school_email").value.trim();const file=$("logoFile").files?.[0];if(file)payload.logo_url=await upload(file,"school");const {error}=await db.from("site_settings").upsert(payload,{onConflict:"id"});if(error)throw error;say("Profil sekolah berhasil diperbarui.")}
  catch(e){say("Gagal menyimpan profil: "+errText(e))}finally{btn.disabled=false}
 });
 async function loadSubmissions(){
