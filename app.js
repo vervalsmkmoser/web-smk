@@ -145,13 +145,13 @@ document.querySelectorAll("#mainNav a").forEach(link=>{
 // UX tahap lanjutan: navigasi dalam halaman, jalur eksplorasi, dan galeri aksesibel.
 const pageJourneys = {
  "profil.html":[["Akademik","akademik.html","Kenali program keahlian dan fasilitas."],["Kesiswaan","kesiswaan.html","Lihat kegiatan dan pengembangan siswa."],["Kontak","kontak.html","Temukan alamat dan kanal komunikasi."]],
- "akademik.html":[["Profil Sekolah","profil.html","Kenali identitas dan arah pendidikan."],["Kesiswaan","kesiswaan.html","Lihat pengalaman belajar di luar kelas."],["Industri & Karier","industri.html","Pelajari hubungan pembelajaran dengan dunia kerja."]],
- "kesiswaan.html":[["Akademik","akademik.html","Lihat program dan lingkungan belajar."],["Galeri","galeri.html","Jelajahi dokumentasi kegiatan sekolah."],["Informasi","informasi.html","Ikuti berita dan agenda terbaru."]],
- "industri.html":[["Akademik","akademik.html","Kenali kompetensi pembelajaran."],["Layanan","layanan.html","Akses layanan dan dokumen sekolah."],["Kontak","kontak.html","Hubungi pihak sekolah."]],
- "informasi.html":[["Galeri","galeri.html","Lihat dokumentasi kegiatan."],["Kesiswaan","kesiswaan.html","Kenali aktivitas dan prestasi siswa."],["Layanan","layanan.html","Akses layanan informasi sekolah."]],
- "layanan.html":[["Kontak","kontak.html","Lihat kanal komunikasi resmi."],["Informasi","informasi.html","Baca berita dan pengumuman."],["Profil","profil.html","Kenali sekolah lebih dekat."]],
- "galeri.html":[["Kesiswaan","kesiswaan.html","Lihat kegiatan dan pengembangan siswa."],["Informasi","informasi.html","Baca cerita di balik kegiatan."],["Akademik","akademik.html","Kenali program pembelajaran."]],
- "kontak.html":[["Profil","profil.html","Kenali identitas sekolah."],["Layanan","layanan.html","Kirim pertanyaan atau aspirasi."],["Informasi","informasi.html","Ikuti kabar resmi sekolah."]]
+ "akademik.html":[["Profil Sekolah","profil.html","Kenali identitas dan arah pendidikan."],["Berita","berita.html","Ikuti kabar kegiatan pembelajaran."],["Industri & Karier","industri.html","Pelajari hubungan pembelajaran dengan dunia kerja."]],
+ "kesiswaan.html":[["Akademik","akademik.html","Lihat program dan lingkungan belajar."],["Galeri","galeri.html","Jelajahi dokumentasi kegiatan sekolah."],["Berita","berita.html","Ikuti kabar dan cerita terbaru sekolah."]],
+ "industri.html":[["Akademik","akademik.html","Kenali kompetensi pembelajaran."],["Berita","berita.html","Ikuti kabar dunia kerja dan kegiatan sekolah."],["Kontak","kontak.html","Hubungi pihak sekolah."]],
+ "informasi.html":[["Berita","berita.html","Baca kabar dan pengumuman sekolah."],["Galeri","galeri.html","Lihat dokumentasi kegiatan."],["Layanan","layanan.html","Akses layanan informasi sekolah."]],
+ "layanan.html":[["Kontak","kontak.html","Lihat kanal komunikasi resmi."],["Berita","berita.html","Baca berita dan pengumuman sekolah."],["Profil","profil.html","Kenali sekolah lebih dekat."]],
+ "galeri.html":[["Kesiswaan","kesiswaan.html","Lihat kegiatan dan pengembangan siswa."],["Berita","berita.html","Baca cerita di balik kegiatan sekolah."],["Akademik","akademik.html","Kenali program pembelajaran."]],
+ "kontak.html":[["Profil","profil.html","Kenali identitas sekolah."],["Layanan","layanan.html","Kirim pertanyaan atau aspirasi."],["Berita","berita.html","Ikuti kabar resmi sekolah."]]
 };
 const slugify = value => (value||"bagian").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 const headingWrap = document.querySelector(".page-heading .wrap");
