@@ -1,53 +1,45 @@
-# Website SMK Moch Sroedji Jember
+# Portal Resmi SMK Moch Sroedji Jember
 
-Website sekolah berbasis HTML, CSS, dan JavaScript. Vercel digunakan untuk hosting dan deployment otomatis, sedangkan Supabase tetap menjadi backend.
+Website sekolah berbasis HTML, CSS, dan JavaScript. Vercel digunakan untuk hosting dan deployment otomatis dari GitHub, sementara Supabase tetap menjadi backend utama.
+
+## Fitur publik
+- Beranda, profil, visi dan misi sekolah.
+- Program keahlian, fasilitas, guru dan tenaga kependidikan.
+- Berita, pengumuman, agenda, prestasi, ekstrakurikuler dan galeri.
+- Pusat unduhan, informasi PKL, BKK dan karier, jejaring alumni.
+- Formulir pertanyaan, aspirasi/pengaduan, buku tamu, dan layanan alumni.
+- Informasi kontak dan tautan lokasi sekolah.
+- Tidak ada fitur PPDB/pendaftaran peserta didik pada website ini.
+
+## Portal admin
+Buka `/admin` atau `/admin.html`, lalu masuk menggunakan akun Supabase Auth yang sudah terdaftar pada `public.admin_users`.
+
+Dashboard menyediakan pengelolaan program keahlian, guru/staf, fasilitas, berita, pengumuman, agenda, prestasi, ekstrakurikuler, galeri, dokumen, PKL, BKK/karier, profil sekolah, akun pengelola, dan pesan masuk.
+
+### Hak akses
+- `super_admin`: seluruh pengaturan dan manajemen akun.
+- `admin`: pengelolaan konten dan pengaturan sekolah.
+- `editor`: membuat dan memperbarui konten.
+- `teacher`: mengelola konten sekolah yang ditugaskan.
+
+Untuk menambah pengguna: buat akun terlebih dahulu pada Supabase Dashboard → Authentication → Users, lalu daftarkan User ID, email, dan role melalui menu Manajemen Akun. Akun yang sedang login tidak dapat mencabut aksesnya sendiri.
 
 ## Arsitektur
-
-- **Vercel**: hosting website statis, HTTPS, CDN, preview deployment, dan deployment produksi dari GitHub.
-- **Supabase Database (Postgres)**: menyimpan berita, pengumuman, dan pengaturan profil sekolah.
+- **Vercel**: hosting statis, HTTPS, CDN, deployment preview dan production.
+- **Supabase Postgres**: data CMS, profil sekolah, pesan layanan, dan statistik kunjungan.
 - **Supabase Auth**: autentikasi administrator.
-- **Supabase Storage**: menyimpan foto berita dan logo sekolah.
-- **Browser**: mengakses Supabase menggunakan publishable key dengan kebijakan Row Level Security (RLS).
-
-Tidak ada migrasi database ke Vercel dan tidak diperlukan server database baru.
-
-## Deploy ke Vercel
-
-1. Buka dashboard Vercel dan pilih **Add New → Project**.
-2. Hubungkan akun GitHub jika belum terhubung.
-3. Import repository `vervalsmkmoser/web-smk`.
-4. Gunakan root directory `./`.
-5. Karena ini website HTML statis, biarkan Framework Preset pada **Other** dan Build Command serta Output Directory kosong.
-6. Deploy. Vercel akan menyajikan `index.html` sebagai halaman utama.
-7. Atur domain khusus dari pengaturan Domains di project Vercel jika diperlukan.
-
-Setelah integrasi GitHub aktif, setiap push ke branch produksi akan memicu deployment produksi; branch lain dapat menghasilkan Preview Deployment.
+- **Supabase Storage**: foto dan logo pada bucket `school-media`.
+- **RLS**: kontrol akses publik, pengelola, dan data masuk.
+- **Frontend**: publishable key Supabase saja; jangan pernah menggunakan `service_role` atau secret key di browser.
 
 ## Konfigurasi Supabase
+Konfigurasi proyek ada di `supabase-config.js` (Project URL dan publishable key). Jalankan `supabase_setup.sql` untuk instalasi database baru. Pada proyek yang sudah berjalan, perubahan skema diterapkan melalui migrasi Supabase.
 
-Website menggunakan konfigurasi publik di `supabase-config.js`:
+## Deploy Vercel
+Repository `vervalsmkmoser/web-smk` terhubung ke project Vercel `web-smk`. Branch produksi `main) akan memicu deployment otomatis. Framework preset: Other; website ini statis dan tidak memerlukan build command.
 
-- Project URL Supabase.
-- Supabase publishable key (atau legacy anon key).
-
-Publishable key memang boleh berada di browser. **Jangan pernah memasukkan service_role key atau secret key ke file frontend, repository, maupun variabel `NEXT_PUBLIC_*`.**
-
-Database, tabel, Auth, Storage, dan kebijakan RLS tetap dikelola di dashboard Supabase. Pastikan SQL pada `supabase_setup.sql` sudah diterapkan dan akun administrator sudah didaftarkan pada tabel `admin_users`.
-
-## URL halaman
-
-Dengan `cleanUrls` aktif, halaman dapat diakses melalui URL tanpa ekstensi, misalnya:
-
-- `/` — website publik.
-- `/admin` — portal administrator.
-
-## Pengembangan lokal
-
-Jalankan server statis lokal dari root repository, misalnya:
-
+## Lokal
+Jalankan server statis dari root, misalnya:
 ```bash
 npx serve .
-```
-
-Buka URL lokal yang ditampilkan. Tidak ada proses build frontend khusus.
+``
