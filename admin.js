@@ -5,7 +5,7 @@ const db=supabaseConfigured?createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{p
 const modules=[
  ["history","Sejarah Sekolah"],["structure","Struktur Organisasi"],["accreditation","Akreditasi"],["programs","Program Keahlian"],["staff","Guru & Tenaga Kependidikan"],["facilities","Fasilitas Sekolah"],["news","Berita"],["announcements","Pengumuman"],["events","Agenda & Kalender"],["achievements","Prestasi Siswa"],["extracurriculars","Ekstrakurikuler & OSIS"],["student_affairs","Kesiswaan, Tata Tertib & OSIS"],["gallery","Galeri Foto"],["downloads","Dokumen & Unduhan"],["internships","Informasi PKL"],["careers","BKK & Lowongan Kerja"]
 ];
-let user=null,activeModule="programs",editing=null,currentRole="editor",allItems=[],recoveryMode=location.hash.includes("type=recovery");
+let user=null,activeModule="programs",editing=null,currentRole="editor",allItems=[],recoveryMode=location.hash.includes("type=recovery"),enteringUserId=null;
 const say=(m,login=false)=>{const el=$(login?"loginStatus":"globalStatus");if(el){el.textContent=m;el.classList.remove("hidden")}};
 const errText=e=>e?.message||String(e||"Terjadi kesalahan");
 function escape(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -197,9 +197,11 @@ async function refreshMetrics(){
  $("metricAll").textContent=a.count??"—";$("metricPublished").textContent=(a.data||[]).filter(x=>x.status==="published").length;$("metricMessages").textContent=b.count??"—";$("metricVisits").textContent=c.count??"—";
 }
 async function enter(sessionUser){
+ if(enteringUserId===sessionUser.id)return;
+ enteringUserId=sessionUser.id;
  user=sessionUser;$("loginPanel").classList.add("hidden");$("appPanel").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");
  const {data:membership,error}=await db.from("admin_users").select("role").eq("user_id",user.id).maybeSingle();
- if(error||!membership){$("appPanel").classList.add("hidden");$("loginPanel").classList.remove("hidden");$("logoutBtn").classList.add("hidden");say("Akun berhasil login tetapi belum terdaftar sebagai pengelola website. Hubungi super admin sekolah untuk memberikan akses.",true);return}
+ if(error||!membership){enteringUserId=null;$("appPanel").classList.add("hidden");$("loginPanel").classList.remove("hidden");$("logoutBtn").classList.add("hidden");say("Akun berhasil login tetapi belum terdaftar sebagai pengelola website. Hubungi super admin sekolah untuk memberikan akses.",true);return}
  currentRole=membership.role;say("Login berhasil sebagai "+membership.role+".");renderNav();await selectModule(activeModule);await loadSettings();await refreshMetrics();
 }
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const btn=e.submitter;btn.disabled=true;try{const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw error;say("Memeriksa hak akses akun…",true)}catch(e){say("Login gagal: "+errText(e),true)}finally{btn.disabled=false}});
