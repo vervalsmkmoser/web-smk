@@ -152,3 +152,9 @@ create policy "admins can delete school media" on storage.objects for delete to 
 -- Setelah membuat user di Supabase Authentication, daftarkan sebagai pengelola:
 -- insert into public.admin_users(user_id,email,role) values('UUID_AUTH_USER','email@sekolah.sch.id','editor');
 -- Role yang tersedia: super_admin, admin, editor, teacher.
+
+
+-- Pengaturan konten unggulan beranda (idempotent).
+alter table public.site_settings
+  add column if not exists home_featured jsonb not null
+  default '{"programs":[],"news":[],"events":[]}'::jsonb;
