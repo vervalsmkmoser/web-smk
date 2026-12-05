@@ -3,9 +3,9 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY, supabaseConfigured } from "./supabase-
 const $ = (id) => document.getElementById(id);
 const db = supabaseConfigured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 const modules = [
-  ["programs","Program Keahlian","▦","programGrid"],["facilities","Fasilitas Sekolah","⌂","facilityGrid"],["staff","Guru & Staf","♙","staffGrid"],["news","Berita & Pengumuman","▤","newsGrid"],
+  ["history","Sejarah Sekolah","◷","historyGrid"],["structure","Struktur Organisasi","♙","structureGrid"],["accreditation","Akreditasi","✓","accreditationGrid"],["programs","Program Keahlian","▦","programGrid"],["facilities","Fasilitas Sekolah","⌂","facilityGrid"],["staff","Guru & Staf","♙","staffGrid"],["news","Berita & Pengumuman","▤","newsGrid"],
   ["events","Agenda Sekolah","◷","eventsGrid"],["achievements","Prestasi Siswa","★","achievementGrid"],
-  ["extracurriculars","Ekstrakurikuler & Organisasi","◎","extraGrid"],["gallery","Galeri","▧","galleryGrid"],
+  ["extracurriculars","Ekstrakurikuler & Organisasi","◎","extraGrid"],["student_affairs","Kesiswaan, OSIS & Tata Tertib","♧","studentAffairsGrid"],["gallery","Galeri","▧","galleryGrid"],
   ["downloads","Dokumen & Unduhan","⇩","downloadsList"],["internships","PKL","▣","internshipList"],
   ["careers","BKK & Karier","↗","careerList"]
 ];
