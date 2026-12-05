@@ -1,79 +1,89 @@
-/*
-  KONFIGURASI SUPABASE:
-  Masukkan Project URL dan anon/public key dari Supabase Dashboard > Project Settings > API.
-  Jangan pernah memasukkan service_role key ke dalam website.
-*/
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
-import { SUPABASE_URL, SUPABASE_ANON_KEY, supabaseConfigured as configured } from "./supabase-config.js";
-
-if (configured) {
-  try {
-    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    const { data: settings, error: settingsError } = await supabase.from("site_settings").select("*").eq("id", "site").maybeSingle();
-    if (!settingsError && settings) {
-      const setText = (id, value) => { const el = document.getElementById(id); if (el && value) el.textContent = value; };
-      setText("schoolAddress", settings.address);
-      setText("schoolPhone", settings.phone);
-      setText("heroTitle", settings.hero_title);
-      setText("heroSubtitle", settings.hero_subtitle);
-      setText("aboutTitle", settings.about_title);
-      setText("aboutText", settings.about_text);
-      setText("schoolVision", settings.vision);
-      setText("schoolMission", settings.mission);
-      setText("majorName", settings.major_name);
-      if (settings.school_name) {
-        document.querySelectorAll('.brand > div:nth-child(2)').forEach(el => { el.childNodes[0].textContent = settings.school_name; });
-      }
-      if (settings.logo_url) {
-        ["brandLogo", "heroLogo"].forEach(id => {
-          const el = document.getElementById(id);
-          if (el) { el.textContent = ""; const img = document.createElement("img"); img.src = settings.logo_url; img.alt = "Logo SMK Moch Sroedji Jember"; el.appendChild(img); }
-        });
-      }
-      if (settings.email) {
-        const emailEl = document.querySelector('#kontak .contact-item:nth-of-type(3) span');
-        if (emailEl) emailEl.textContent = settings.email;
-      }
-      if (settings.hours) {
-        const hoursEl = document.querySelector('#kontak .contact-item:nth-of-type(4) span');
-        if (hoursEl) hoursEl.textContent = settings.hours;
-      }
-    }
-    const { data: news, error: newsError } = await supabase.from("news").select("id,title,type,date_label,status,body,image_url,created_at").eq("status", "published").order("created_at", { ascending: false }).limit(9);
-    const feed = document.getElementById("publicNewsFeed");
-    const status = document.getElementById("newsStatus");
-    if (!newsError && feed) {
-      if (news && news.length) {
-        feed.innerHTML = "";
-        news.forEach(n => {
-          const article = document.createElement("article"); article.className = "card";
-          if (n.image_url) {
-            const img = document.createElement("img"); img.src = n.image_url; img.alt = n.title || "Foto berita"; img.style.cssText = "width:100%;height:150px;object-fit:cover"; article.appendChild(img);
-          } else {
-            const visual = document.createElement("div"); visual.className = "news-visual"; visual.textContent = n.type === "Pengumuman" ? "📣" : "📰"; article.appendChild(visual);
-          }
-          const content = document.createElement("div"); content.className = "news-content";
-          const small = document.createElement("small"); small.textContent = (n.type || "BERITA").toUpperCase();
-          const title = document.createElement("h3"); title.textContent = n.title || "Tanpa judul";
-          const date = document.createElement("p"); date.textContent = n.date_label || "";
-          const body = document.createElement("p"); body.textContent = n.body || "";
-          content.append(small, title, date, body); article.appendChild(content); feed.appendChild(article);
-        });
-        if (status) status.textContent = "Berita dan pengumuman resmi sekolah.";
-      } else if (status) status.textContent = "Belum ada berita atau pengumuman yang diterbitkan.";
-    }
-  } catch (err) {
-    console.warn("Data portal Supabase belum dapat dimuat. Periksa konfigurasi dan kebijakan RLS.", err);
-  }
+import { SUPABASE_URL, SUPABASE_ANON_KEY, supabaseConfigured } from "./supabase-config.js";
+const $ = (id) => document.getElementById(id);
+const db = supabaseConfigured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+const modules = [
+  ["programs","Program Keahlian","▦","programGrid"],["news","Berita & Pengumuman","▤","newsGrid"],
+  ["events","Agenda Sekolah","◷","eventsGrid"],["achievements","Prestasi Siswa","★","achievementGrid"],
+  ["extracurriculars","Ekstrakurikuler & Organisasi","◎","extraGrid"],["gallery","Galeri","▧","galleryGrid"],
+  ["downloads","Dokumen & Unduhan","⇩","downloadsList"],["internships","PKL","▣","internshipList"],
+  ["careers","BKK & Karier","↗","careerList"]
+];
+const escapeHtml = (v="") => String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function card(item, icon) {
+  const c=item.content||{}, image=item.image_url||c.image_url||"";
+  const article=document.createElement("article");article.className="content-card";
+  const visual=document.createElement("div");visual.className="content-image";
+  if(image){const img=document.createElement("img");img.src=image;img.alt=item.title||"Dokumentasi sekolah";img.loading="lazy";visual.append(img)}
+  else visual.textContent=icon||"MS";
+  const body=document.createElement("div");body.className="content-body";
+  const meta=document.createElement("div");meta.className="content-meta";meta.textContent=c.category||item.collection||"INFORMASI";
+  const title=document.createElement("h3");title.textContent=item.title||"Informasi sekolah";
+  const desc=document.createElement("p");desc.textContent=item.summary||c.body||"";
+  body.append(meta,title,desc);
+  if(c.url){const a=document.createElement("a");a.href=c.url;a.target="_blank";a.rel="noopener";a.textContent="Lihat informasi ↗";body.append(a)}
+  article.append(visual,body);return article;
 }
-
-// Ganti nomor WhatsApp di bawah dengan nomor resmi sekolah, format internasional tanpa tanda + atau spasi.
-const SCHOOL_WHATSAPP = "6282235003417"; // Ganti bila nomor resmi sekolah berbeda.
-const menu=document.getElementById('menu'),nav=document.getElementById('navlinks');
-menu.addEventListener('click',()=>{const open=nav.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));menu.textContent=open?'✕':'☰'});
-nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{nav.classList.remove('open');menu.setAttribute('aria-expanded','false');menu.textContent='☰'}));
-document.getElementById('year').textContent=new Date().getFullYear();
-// Logo dapat dipratinjau dengan memilih file gambar di kontrol logo tersembunyi yang ditambahkan saat logo diunggah.
-document.querySelectorAll('.gallery-tile input').forEach(input=>input.addEventListener('change',()=>{const file=input.files&&input.files[0];if(!file)return;if(!file.type.startsWith('image/'))return;const tile=input.closest('.gallery-tile');const img=tile.querySelector('img');img.src=URL.createObjectURL(file);tile.classList.add('has-image')}));
-document.getElementById('clearGallery').addEventListener('click',()=>document.querySelectorAll('.gallery-tile').forEach(tile=>{const img=tile.querySelector('img');if(img.src.startsWith('blob:'))URL.revokeObjectURL(img.src);img.removeAttribute('src');tile.classList.remove('has-image');tile.querySelector('input').value=''}));
-document.getElementById('contactForm').addEventListener('submit',e=>{e.preventDefault();const msg=`Halo SMK Moch Sroedji Jember, saya ${document.getElementById('cNama').value} (${document.getElementById('cPeran').value}). Kontak: ${document.getElementById('cKontak').value}. Pesan: ${document.getElementById('cPesan').value}`;const note=document.getElementById('contactNote');if(SCHOOL_WHATSAPP){window.open('https://wa.me/'+SCHOOL_WHATSAPP+'?text='+encodeURIComponent(msg),'_blank','noopener');note.textContent='WhatsApp dibuka dengan draf pesan. Silakan periksa lalu kirim.'}else{note.textContent='Nomor WhatsApp sekolah belum diatur. Pesan yang disiapkan: '+msg}});
+function renderCards(target,items,icon){
+ const el=$(target);if(!el)return;el.replaceChildren();
+ if(!items.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent="Belum ada konten yang diterbitkan.";el.append(empty);return}
+ items.forEach(i=>el.append(card(i,icon)));
+}
+function renderEvents(items){
+ const el=$("eventsGrid");if(!el)return;el.replaceChildren();
+ if(!items.length){el.innerHTML='<div class="empty-state">Belum ada agenda yang diterbitkan.</div>';return}
+ items.forEach(i=>{const row=document.createElement("article");row.className="agenda-item";const date=document.createElement("div");date.className="agenda-date";date.textContent=i.event_date||i.content?.date||"Agenda";const main=document.createElement("div");const h=document.createElement("h3");h.textContent=i.title;const p=document.createElement("p");p.textContent=i.summary||i.content?.body||"";main.append(h,p);const meta=document.createElement("small");meta.textContent=i.content?.time||i.content?.location||"";row.append(date,main,meta);el.append(row)});
+}
+function renderCompact(target,items){
+ const el=$(target);if(!el)return;el.replaceChildren();
+ if(!items.length){el.textContent="Belum ada informasi yang diterbitkan.";return}
+ items.forEach(i=>{const a=document.createElement("a");a.href=i.content?.url||"#";a.textContent=i.title+(i.summary?" — "+i.summary:"");if(i.content?.url){a.target="_blank";a.rel="noopener"}el.append(a)});
+}
+async function loadSite(){
+ if(!db)return;
+ try{
+  const [{data:settings},{data:items},{data:legacy}] = await Promise.all([
+   db.from("site_settings").select("*").eq("id","site").maybeSingle(),
+   db.from("cms_items").select("*").eq("status","published").order("sort_order").order("created_at",{ascending:false}),
+   db.from("news").select("id,title,type,date_label,body,image_url,created_at").eq("status","published").order("created_at",{ascending:false}).limit(12)
+  ]);
+  if(settings){
+   const set=(id,v)=>{if($(id)&&v)$(id).textContent=v};
+   set("brandName",(settings.school_name||"SMK Moch Sroedji").toUpperCase());set("heroTitle",settings.hero_title);set("heroSubtitle",settings.hero_subtitle);set("aboutTitle",settings.about_title);set("aboutText",settings.about_text);set("schoolVision",settings.vision);set("schoolMission",settings.mission);set("schoolAddress",settings.address);set("mapAddress",settings.address);set("schoolPhone",settings.phone);set("schoolEmail",settings.email);set("schoolHours",settings.hours);set("topContact",settings.phone||"Portal Informasi Resmi Sekolah");
+   if(settings.logo_url){const logo=$("brandLogo");logo.textContent="";const img=document.createElement("img");img.src=settings.logo_url;img.alt="Logo sekolah";img.style.cssText="width:100%;height:100%;object-fit:contain";logo.append(img)}
+   const phone=(settings.phone||"").replace(/\D/g,"");if(phone.length>=9){$("waLink").href="https://wa.me/"+(phone.startsWith("0")?"62"+phone.slice(1):phone);$("waLink").target="_blank";$("waLink").rel="noopener"}
+   if(settings.address)$("mapLink").href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(settings.school_name+" "+settings.address);
+  }
+  const all=items||[];
+  modules.forEach(([key,label,icon,target])=>{
+   const data=all.filter(x=>x.collection===key);
+   if(key==="events")renderEvents(data);
+   else if(key==="downloads")renderCompact(target,data);
+   else if(key==="internships")renderCompact(target,data);
+   else if(key==="careers")renderCompact(target,data);
+   else if(key==="gallery"){
+    const el=$(target);el.replaceChildren();
+    const photos=data.filter(x=>x.image_url||x.content?.image_url);
+    if(!photos.length){el.innerHTML='<div class="empty-state">Belum ada foto yang diterbitkan.</div>';return}
+    photos.forEach(i=>{const tile=document.createElement("div");tile.className="gallery-item";const img=document.createElement("img");img.src=i.image_url||i.content.image_url;img.alt=i.title;img.loading="lazy";const label=document.createElement("span");label.textContent=i.title;tile.append(img,label);el.append(tile)});
+   }else if(key==="news"){
+    const legacyItems=(legacy||[]).map(n=>({collection:"news",title:n.title,summary:n.body,content:{category:n.type,date:n.date_label},image_url:n.image_url,created_at:n.created_at}));
+    renderCards(target,[...data,...legacyItems].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)).slice(0,6),icon);
+   }else renderCards(target,data,icon);
+  });
+ }catch(e){console.warn("Portal sekolah belum dapat memuat seluruh konten:",e)}
+}
+$("menuToggle")?.addEventListener("click",()=>{const nav=$("mainNav");const open=nav.classList.toggle("open");$("menuToggle").setAttribute("aria-expanded",String(open));$("menuToggle").textContent=open?"×":"☰"});
+$("mainNav")?.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{$("mainNav").classList.remove("open");$("menuToggle")?.setAttribute("aria-expanded","false")}));
+$("year").textContent=new Date().getFullYear();
+$("publicForm")?.addEventListener("submit",async e=>{
+ e.preventDefault();const feedback=$("formFeedback"),button=e.submitter;button.disabled=true;button.textContent="Mengirim…";
+ try{
+  if(!db)throw new Error("Layanan database belum dikonfigurasi.");
+  const payload={submission_type:$("formType").value,name:$("formName").value.trim(),contact:$("formContact").value.trim(),subject:$("formSubject").value.trim(),message:$("formMessage").value.trim()};
+  const {error}=await db.from("school_submissions").insert(payload);if(error)throw error;
+  feedback.textContent="Pesan berhasil dikirim. Terima kasih telah menghubungi sekolah.";e.target.reset();
+ }catch(err){feedback.textContent="Pesan belum terkirim: "+(err.message||"Periksa koneksi dan coba kembali.");}
+ finally{button.disabled=false;button.textContent="Kirim ke sekolah ↗"}
+});
+if(db){loadSite();db.from("site_visits").insert({path:location.pathname+location.hash}).then(()=>{}).catch(()=>{})}
