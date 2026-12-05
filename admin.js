@@ -5,7 +5,7 @@ const db=supabaseConfigured?createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{p
 const modules=[
  ["programs","Program Keahlian"],["staff","Guru & Tenaga Kependidikan"],["facilities","Fasilitas Sekolah"],["news","Berita"],["announcements","Pengumuman"],["events","Agenda & Kalender"],["achievements","Prestasi Siswa"],["extracurriculars","Ekstrakurikuler & OSIS"],["gallery","Galeri Foto"],["downloads","Dokumen & Unduhan"],["internships","Informasi PKL"],["careers","BKK & Lowongan Kerja"]
 ];
-let user=null,activeModule="programs",editing=null;
+let user=null,activeModule="programs",editing=null,currentRole="editor";
 const say=(m,login=false)=>{const el=$(login?"loginStatus":"globalStatus");if(el){el.textContent=m;el.classList.remove("hidden")}};
 const errText=e=>e?.message||String(e||"Terjadi kesalahan");
 function escape(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -14,9 +14,9 @@ function newForm(){editing=null;$("contentForm").reset();$("itemId").value="";$(
 function renderNav(){
  const nav=$("moduleNav");nav.replaceChildren();
  const add=(label,action,active=false)=>{const b=document.createElement("button");b.textContent=label;b.className=active?"active":"";b.onclick=action;nav.append(b)};
- add("⚙ Profil & Identitas Sekolah",()=>showPanel("settings"),false);
+ if(["super_admin","admin"].includes(currentRole))add("⚙ Profil & Identitas Sekolah",()=>showPanel("settings"),false);
  modules.forEach(([key,label])=>add("▦ "+label,()=>selectModule(key),key===activeModule));
- add("♙ Manajemen Akun",()=>showPanel("accounts"),false);\n add("✉ Pesan & Pengaduan",()=>showPanel("messages"),false);
+ if(currentRole==="super_admin")add("♙ Manajemen Akun",()=>showPanel("accounts"),false);\n add("✉ Pesan & Pengaduan",()=>showPanel("messages"),false);
 }
 function showPanel(which){$("editorPanel").classList.toggle("hidden",which!=="editor");$("settingsPanel").classList.toggle("hidden",which!=="settings");$("messagesPanel").classList.toggle("hidden",which!=="messages");$("accountsPanel").classList.toggle("hidden",which!=="accounts");document.querySelectorAll("#moduleNav button").forEach(b=>b.classList.remove("active"));if(which==="settings")document.querySelector("#moduleNav button")?.classList.add("active");if(which==="messages")document.querySelector("#moduleNav button:last-child")?.classList.add("active");if(which==="messages")loadSubmissions();if(which==="accounts")loadAdmins()}
 async function selectModule(key){activeModule=key;renderNav();showPanel("editor");const m=modules.find(x=>x[0]===key);$("moduleTitle").textContent=m[1];$("moduleHelp").textContent="Kelola "+m[1].toLowerCase()+". Konten berstatus Terbit dapat dilihat publik.";newForm();await loadItems()}
@@ -29,7 +29,7 @@ async function loadItems(){
  if(!data?.length){list.textContent="Belum ada konten. Tambahkan melalui formulir di atas.";return}
  data.forEach(item=>{
   const row=document.createElement("div");row.className="admin-item";const info=document.createElement("div");const title=document.createElement("b");title.textContent=item.title;const meta=document.createElement("small");meta.textContent=(item.status==="published"?"Terbit":item.status==="archived"?"Arsip":"Draf")+" · "+(item.created_at?new Date(item.created_at).toLocaleDateString("id-ID"):"");info.append(title,meta);
-  const actions=document.createElement("div");actions.className="admin-actions";const edit=document.createElement("button");edit.className="admin-btn alt";edit.textContent="Edit";edit.onclick=()=>fill(item);const del=document.createElement("button");del.className="admin-btn red";del.textContent="Hapus";del.onclick=async()=>{if(!confirm("Hapus konten "+item.title+"?"))return;const {error}=await db.from("cms_items").delete().eq("id",item.id);if(error)say("Gagal menghapus: "+errText(error));else{say("Konten dihapus.");loadItems();refreshMetrics()}};actions.append(edit,del);row.append(info,actions);list.append(row)
+  const actions=document.createElement("div");actions.className="admin-actions";const edit=document.createElement("button");edit.className="admin-btn alt";edit.textContent="Edit";edit.onclick=()=>fill(item);const del=document.createElement("button");del.className="admin-btn red";del.textContent="Hapus";del.disabled=!["super_admin","admin"].includes(currentRole);del.title=del.disabled?"Hak akses Anda tidak mencakup penghapusan konten":"";del.onclick=async()=>{if(!confirm("Hapus konten "+item.title+"?"))return;const {error}=await db.from("cms_items").delete().eq("id",item.id);if(error)say("Gagal menghapus: "+errText(error));else{say("Konten dihapus.");loadItems();refreshMetrics()}};actions.append(edit,del);row.append(info,actions);list.append(row)
  });
 }
 function fill(item){editing=item;field("itemId",item.id);field("itemTitle",item.title);field("itemStatus",item.status);field("itemSummary",item.summary);field("itemCategory",item.content?.category);field("itemDate",item.event_date||"");field("itemMeta",item.content?.time||item.content?.location||"");field("itemUrl",item.content?.url);field("itemBody",item.content?.body);window.scrollTo({top:0,behavior:"smooth"})}
@@ -68,7 +68,7 @@ async function enter(sessionUser){
  user=sessionUser;$("loginPanel").classList.add("hidden");$("appPanel").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");
  const {data:membership,error}=await db.from("admin_users").select("role").eq("user_id",user.id).maybeSingle();
  if(error||!membership){$("appPanel").classList.add("hidden");$("loginPanel").classList.remove("hidden");$("logoutBtn").classList.add("hidden");say("Akun berhasil login tetapi belum terdaftar sebagai pengelola website. Hubungi super admin sekolah untuk memberikan akses.",true);return}
- say("Login berhasil sebagai "+membership.role+".");renderNav();await selectModule(activeModule);await loadSettings();await refreshMetrics();
+ currentRole=membership.role;say("Login berhasil sebagai "+membership.role+".");renderNav();await selectModule(activeModule);await loadSettings();await refreshMetrics();
 }
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const btn=e.submitter;btn.disabled=true;try{const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw error;say("Memeriksa hak akses akun…",true)}catch(e){say("Login gagal: "+errText(e),true)}finally{btn.disabled=false}});
 $("logoutBtn").onclick=async()=>{await db.auth.signOut();location.reload()};
