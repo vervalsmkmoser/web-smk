@@ -47,7 +47,12 @@ function renderItemList(){
  if($("contentCount"))$("contentCount").textContent=filtered.length+" dari "+allItems.length+" konten";
  if(!filtered.length){list.textContent=allItems.length?"Tidak ada konten yang cocok dengan pencarian/filter.":"Belum ada konten. Tambahkan melalui formulir di atas.";return}
  filtered.forEach(item=>{
-  const row=document.createElement("div");row.className="admin-item";const info=document.createElement("div");const title=document.createElement("b");title.textContent=item.title;const meta=document.createElement("small");meta.textContent=(item.content?.category?item.content.category+" · ":"")+(item.status==="published"?"Terbit":item.status==="archived"?"Arsip":"Draf")+" · Urutan "+(item.sort_order??0);info.append(title,meta);
+  const row=document.createElement("div");row.className="admin-item";
+  const info=document.createElement("div");info.className="admin-item-info";
+  if(item.image_url){const thumb=document.createElement("img");thumb.className="admin-thumb";thumb.src=item.image_url;thumb.alt="";thumb.loading="lazy";info.append(thumb)}
+  const textWrap=document.createElement("div");const title=document.createElement("b");title.textContent=item.title;
+  const meta=document.createElement("small");meta.textContent=(item.content?.category?item.content.category+" · ":"")+(item.status==="published"?"Terbit":item.status==="archived"?"Arsip":"Draf")+" · Urutan "+(item.sort_order??0);textWrap.append(title,meta);info.append(textWrap);
+  if(item.collection==="downloads"&&item.content?.url){const doc=document.createElement("a");doc.href=item.content.url;doc.target="_blank";doc.rel="noopener";doc.className="admin-doc-link";doc.textContent="Buka dokumen ↗";info.append(doc)}
   const actions=document.createElement("div");actions.className="admin-actions";const edit=document.createElement("button");edit.className="admin-btn alt";edit.textContent="Edit";edit.onclick=()=>fill(item);
   const del=document.createElement("button");del.className="admin-btn red";del.textContent="Hapus";del.disabled=!["super_admin","admin"].includes(currentRole);del.title=del.disabled?"Hak akses Anda tidak mencakup penghapusan konten":"";
   del.onclick=async()=>{if(!confirm("Hapus konten "+item.title+"?"))return;const {error}=await db.from("cms_items").delete().eq("id",item.id);if(error)say("Gagal menghapus: "+errText(error));else{say("Konten dihapus.");loadItems();refreshMetrics()}};
