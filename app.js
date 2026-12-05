@@ -36,6 +36,27 @@ function openDetail(item){
  if(c.url){const a=document.createElement("a");a.className="text-arrow";a.href=c.url;a.target="_blank";a.rel="noopener";a.textContent="Buka tautan terkait ↗";host.append(a)}
  dialog.showModal();
 }
+function renderNewsCards(items,icon){
+ const search=$("newsSearch"),category=$("newsCategory");
+ if(category&&!category.dataset.ready){
+  const cats=[...new Set(items.map(i=>i.content?.category||i.type).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"id"));
+  cats.forEach(name=>{const option=document.createElement("option");option.value=name;option.textContent=name;category.append(option)});
+  category.dataset.ready="true";
+ }
+ const apply=()=>{
+  const q=(search?.value||"").trim().toLocaleLowerCase("id");
+  const selected=category?.value||"all";
+  const filtered=items.filter(item=>{
+   const cat=item.content?.category||item.type||"";
+   const text=[item.title,item.summary,item.content?.body,cat].join(" ").toLocaleLowerCase("id");
+   return (selected==="all"||cat===selected)&&(!q||text.includes(q));
+  });
+  renderCards("newsGrid",filtered,icon);
+ };
+ if(search&&!search.dataset.bound){search.addEventListener("input",apply);search.dataset.bound="true"}
+ if(category&&!category.dataset.bound){category.addEventListener("change",apply);category.dataset.bound="true"}
+ apply();
+}
 function renderCards(target,items,icon){
  const el=$(target);if(!el)return;el.replaceChildren();
  if(!items.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent="Belum ada konten yang diterbitkan.";el.append(empty);return}
@@ -71,7 +92,7 @@ async function loadSite(){
   if(announcement.length){$("announcementTickerText").textContent=announcement.map(x=>x.title).join("  •  ")}
   const searchItems=[...all,...(legacy||[]).map(n=>({collection:"news",title:n.title,summary:n.body,content:{category:n.type,body:n.body},image_url:n.image_url}))];
   const searchInput=$("siteSearchInput"),searchResults=$("searchResults");
-  const runSearch=()=>{const q=(searchInput?.value||"").trim().toLowerCase();if(!q){searchResults?.classList.add("hidden");return}const matches=searchItems.filter(x=>(x.title+" "+(x.summary||"")+" "+(x.content?.body||"")+" "+x.collection).toLowerCase().includes(q)).slice(0,8);if(!searchResults)return;searchResults.replaceChildren();if(!matches.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent="Tidak ada informasi yang cocok. Coba kata kunci lain.";searchResults.append(empty)}else matches.forEach(item=>{const b=document.createElement("button");b.type="button";b.className="search-result";const title=document.createElement("b");title.textContent=item.title;const sub=document.createElement("small");sub.textContent=item.collection+" · "+(item.summary||"Informasi sekolah").slice(0,120);b.append(title,sub);b.addEventListener("click",()=>{openDetail(item);searchResults.classList.add("hidden")});searchResults.append(b)});searchResults.classList.remove("hidden")};
+  const runSearch=()=>{const q=(searchInput?.value||"").trim().toLowerCase();if(!q){searchResults?.classList.add("hidden");return}const matches=searchItems.filter(x=>(x.title+" "+(x.summary||"")+" "+(x.content?.body||"")+" "+(x.content?.category||"")+" "+x.collection).toLowerCase().includes(q)).slice(0,8);if(!searchResults)return;searchResults.replaceChildren();if(!matches.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent="Tidak ada informasi yang cocok. Coba kata kunci lain.";searchResults.append(empty)}else matches.forEach(item=>{const b=document.createElement("button");b.type="button";b.className="search-result";const title=document.createElement("b");title.textContent=item.title;const sub=document.createElement("small");sub.textContent=item.collection+" · "+(item.summary||"Informasi sekolah").slice(0,120);b.append(title,sub);b.addEventListener("click",()=>{openDetail(item);searchResults.classList.add("hidden")});searchResults.append(b)});searchResults.classList.remove("hidden")};
   searchInput?.addEventListener("input",runSearch);$("siteSearchForm")?.addEventListener("submit",e=>{e.preventDefault();runSearch()});
   document.addEventListener("click",e=>{if(!e.target.closest(".portal-tools-inner"))searchResults?.classList.add("hidden")});
   modules.forEach(([key,label,icon,target])=>{
@@ -87,7 +108,7 @@ async function loadSite(){
     photos.forEach(i=>{const tile=document.createElement("button");tile.type="button";tile.className="gallery-item";tile.setAttribute("aria-label","Lihat foto: "+i.title);const img=document.createElement("img");img.src=i.image_url||i.content.image_url;img.alt=i.title;img.loading="lazy";const label=document.createElement("span");label.textContent=i.title;tile.append(img,label);tile.addEventListener("click",()=>openDetail(i));el.append(tile)});
    }else if(key==="news"){
     const legacyItems=(legacy||[]).map(n=>({collection:"news",title:n.title,summary:n.body,content:{category:n.type,date:n.date_label},image_url:n.image_url,created_at:n.created_at}));
-    renderCards(target,[...data,...legacyItems].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)).slice(0,6),icon);
+    renderNewsCards([...data,...legacyItems].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)),icon);
    }else renderCards(target,data,icon);
   });
  }catch(e){console.warn("Portal sekolah belum dapat memuat seluruh konten:",e)}
