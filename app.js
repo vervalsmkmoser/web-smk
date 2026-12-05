@@ -3,7 +3,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY, supabaseConfigured } from "./supabase-
 const $ = (id) => document.getElementById(id);
 const db = supabaseConfigured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 const modules = [
-  ["programs","Program Keahlian","▦","programGrid"],["news","Berita & Pengumuman","▤","newsGrid"],
+  ["programs","Program Keahlian","▦","programGrid"],["facilities","Fasilitas Sekolah","⌂","facilityGrid"],["staff","Guru & Staf","♙","staffGrid"],["news","Berita & Pengumuman","▤","newsGrid"],
   ["events","Agenda Sekolah","◷","eventsGrid"],["achievements","Prestasi Siswa","★","achievementGrid"],
   ["extracurriculars","Ekstrakurikuler & Organisasi","◎","extraGrid"],["gallery","Galeri","▧","galleryGrid"],
   ["downloads","Dokumen & Unduhan","⇩","downloadsList"],["internships","PKL","▣","internshipList"],
@@ -56,7 +56,7 @@ async function loadSite(){
   }
   const all=items||[];
   modules.forEach(([key,label,icon,target])=>{
-   const data=all.filter(x=>x.collection===key);
+   const data=all.filter(x=>key==="news"?(x.collection==="news"||x.collection==="announcements"):x.collection===key);
    if(key==="events")renderEvents(data);
    else if(key==="downloads")renderCompact(target,data);
    else if(key==="internships")renderCompact(target,data);
