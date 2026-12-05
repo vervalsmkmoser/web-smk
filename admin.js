@@ -43,7 +43,16 @@ function renderItemList(){
  const list=$("contentList");list.replaceChildren();
  const q=($("contentSearch")?.value||"").trim().toLowerCase();
  const status=$("contentStatusFilter")?.value||"all";
- const filtered=allItems.filter(item=>(status==="all"||item.status===status)&&[item.title,item.summary,item.content?.category,item.content?.body].join(" ").toLowerCase().includes(q));
+ const category=$("contentCategoryFilter")?.value||"all";
+ const categorySelect=$("contentCategoryFilter");
+ if(categorySelect){
+  const current=categorySelect.value;
+  const cats=[...new Set(allItems.map(item=>item.content?.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"id"));
+  categorySelect.replaceChildren(new Option("Semua kategori","all"));
+  cats.forEach(name=>categorySelect.add(new Option(name,name)));
+  categorySelect.value=cats.includes(current)?current:"all";
+ }
+ const filtered=allItems.filter(item=>(status==="all"||item.status===status)&&(category==="all"||item.content?.category===category)&&[item.title,item.summary,item.content?.category,item.content?.body].join(" ").toLowerCase().includes(q));
  if($("contentCount"))$("contentCount").textContent=filtered.length+" dari "+allItems.length+" konten";
  if(!filtered.length){list.textContent=allItems.length?"Tidak ada konten yang cocok dengan pencarian/filter.":"Belum ada konten. Tambahkan melalui formulir di atas.";return}
  filtered.forEach(item=>{
@@ -68,6 +77,7 @@ function fill(item){
 }
 $("contentSearch")?.addEventListener("input",renderItemList);
 $("contentStatusFilter")?.addEventListener("change",renderItemList);
+$("contentCategoryFilter")?.addEventListener("change",renderItemList);
 $("itemImage")?.addEventListener("change",()=>{const f=$("itemImage").files?.[0];if($("mediaPreview"))$("mediaPreview").textContent=f?"Foto dipilih: "+f.name:"Tidak ada foto baru dipilih."});
 $("itemFile")?.addEventListener("change",()=>{const f=$("itemFile").files?.[0];if($("mediaPreview"))$("mediaPreview").textContent=f?"File dipilih: "+f.name:"Tidak ada file baru dipilih."});
 $("newItemBtn").onclick=newForm;
