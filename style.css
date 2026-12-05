@@ -22,3 +22,16 @@
 .gallery-item{border:0;padding:0;text-align:left;cursor:pointer}
 .gallery-item:focus-visible{outline:3px solid #d8ad52;outline-offset:3px}
 @media(max-width:680px){.page-local-nav{display:block}.page-local-nav>span{display:block;margin-bottom:9px}.page-local-links{gap:6px}.page-local-links a{font-size:9px;padding:7px 9px}.journey-grid{grid-template-columns:1fr}.journey-card{min-height:90px}}
+
+
+/* Aksesibilitas: lewati navigasi, progres membaca, dan tombol kembali ke atas. */
+.skip-link{position:fixed;z-index:200;top:10px;left:10px;transform:translateY(-160%);padding:10px 14px;border-radius:6px;background:var(--navy);color:#fff;font-size:12px;font-weight:800;box-shadow:var(--shadow)}
+.skip-link:focus{transform:translateY(0);outline:3px solid var(--gold);outline-offset:3px}
+#main-content:focus{outline:none}
+.reading-progress{position:fixed;z-index:120;top:0;left:0;width:100%;height:3px;background:transparent;pointer-events:none}
+.reading-progress span{display:block;width:0;height:100%;background:var(--gold);transition:width .08s linear}
+.back-to-top{position:fixed;z-index:80;right:22px;bottom:22px;width:44px;height:44px;border:0;border-radius:50%;background:var(--navy);color:#fff;font-size:23px;font-weight:700;box-shadow:0 8px 24px #102a4333;cursor:pointer;transition:transform .2s,background .2s}
+.back-to-top:hover{background:var(--blue);transform:translateY(-3px)}
+.back-to-top[hidden]{display:none}
+@media(max-width:680px){.back-to-top{right:14px;bottom:14px;width:40px;height:40px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.back-to-top,.journey-card,.page-local-links a{transition:none}}
