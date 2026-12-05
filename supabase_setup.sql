@@ -76,8 +76,8 @@ create policy "super admins manage memberships" on public.admin_users for all to
 using(private.has_school_role(array['super_admin'])) with check(private.has_school_role(array['super_admin']));
 
 drop policy if exists "public can read published news" on public.news;
-create policy "public can read published news" on public.news for select to anon,authenticated
-using(status='published' or exists(select 1 from public.admin_users a where a.user_id=(select auth.uid())));
+create policy "public can read published news" on public.news for select to anon using(status='published');
+create policy "members can read news" on public.news for select to authenticated using(status='published' or private.is_school_admin());
 drop policy if exists "admins can insert news" on public.news;
 create policy "admins can insert news" on public.news for insert to authenticated with check(private.is_school_admin());
 drop policy if exists "admins can update news" on public.news;
