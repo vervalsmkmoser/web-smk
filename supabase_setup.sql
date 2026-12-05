@@ -13,11 +13,11 @@ create table if not exists public.admin_users(
 );
 alter table public.admin_users add column if not exists email text;
 alter table public.admin_users add column if not exists role text not null default 'editor';
-do $ begin
+do $$ begin
  if not exists(select 1 from pg_constraint where conname='admin_users_role_check' and conrelid='public.admin_users'::regclass) then
   alter table public.admin_users add constraint admin_users_role_check check(role in ('super_admin','admin','editor','teacher'));
  end if;
-end $;
+end $$;
 create unique index if not exists admin_users_email_unique on public.admin_users(email) where email is not null and email<>'';
 create table if not exists public.news(
  id uuid primary key default gen_random_uuid(),title text not null,type text not null default 'Berita',
