@@ -94,8 +94,15 @@ async function loadSite(){
   const runSearch=()=>{const q=(searchInput?.value||"").trim().toLowerCase();if(!q){searchResults?.classList.add("hidden");return}const matches=searchItems.filter(x=>(x.title+" "+(x.summary||"")+" "+(x.content?.body||"")+" "+(x.content?.category||"")+" "+x.collection).toLowerCase().includes(q)).slice(0,8);if(!searchResults)return;searchResults.replaceChildren();if(!matches.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent="Tidak ada informasi yang cocok. Coba kata kunci lain.";searchResults.append(empty)}else matches.forEach(item=>{const b=document.createElement("button");b.type="button";b.className="search-result";const title=document.createElement("b");title.textContent=item.title;const sub=document.createElement("small");sub.textContent=item.collection+" · "+(item.summary||"Informasi sekolah").slice(0,120);b.append(title,sub);b.addEventListener("click",()=>{openDetail(item);searchResults.classList.add("hidden")});searchResults.append(b)});searchResults.classList.remove("hidden")};
   searchInput?.addEventListener("input",runSearch);$("siteSearchForm")?.addEventListener("submit",e=>{e.preventDefault();runSearch()});
   document.addEventListener("click",e=>{if(!e.target.closest(".portal-tools-inner"))searchResults?.classList.add("hidden")});
+  const isHomePage=location.pathname.endsWith("/")||location.pathname.endsWith("/index.html");
+  const featured=settings?.home_featured||{};
   modules.forEach(([key,label,icon,target])=>{
-   const data=all.filter(x=>key==="news"?(x.collection==="news"||x.collection==="announcements"):x.collection===key);
+   let data=all.filter(x=>key==="news"?(x.collection==="news"||x.collection==="announcements"):x.collection===key);
+   if(isHomePage&&["programs","news","events"].includes(key)){
+    const ids=featured[key]||[];
+    if(ids.length){const rank=new Map(ids.map((id,index)=>[id,index]));data.sort((a,b)=>(rank.has(a.id)?rank.get(a.id):999)-(rank.has(b.id)?rank.get(b.id):999));}
+    const limits={programs:3,news:4,events:3};data=data.slice(0,limits[key]);
+   }
    if(key==="events")renderEvents(data);
    else if(key==="downloads")renderCompact(target,data);
    else if(key==="internships")renderCompact(target,data);
