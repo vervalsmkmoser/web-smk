@@ -138,8 +138,8 @@ grant select on public.site_visits to authenticated;
 
 insert into public.site_settings(id) values('site') on conflict(id) do nothing;
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
-values('school-media','school-media',true,5242880,array['image/jpeg','image/png','image/webp','image/gif'])
-on conflict(id) do update set public=true,file_size_limit=5242880,allowed_mime_types=array['image/jpeg','image/png','image/webp','image/gif'];
+values('school-media','school-media',true,15728640,array['image/jpeg','image/png','image/webp','image/gif','application/pdf'])
+on conflict(id) do update set public=true,file_size_limit=15728640,allowed_mime_types=array['image/jpeg','image/png','image/webp','image/gif','application/pdf'];
 drop policy if exists "public can view school media" on storage.objects;
 create policy "public can view school media" on storage.objects for select to anon,authenticated using(bucket_id='school-media');
 drop policy if exists "admins can upload school media" on storage.objects;
