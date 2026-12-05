@@ -83,12 +83,12 @@ async function loadSite(){
    const set=(id,v)=>{if($(id)&&v)$(id).textContent=v};
    set("brandName",(settings.school_name||"SMK Moch Sroedji").toUpperCase());set("heroTitle",settings.hero_title);set("heroSubtitle",settings.hero_subtitle);set("aboutTitle",settings.about_title);set("aboutText",settings.about_text);set("schoolVision",settings.vision);set("schoolMission",settings.mission);set("schoolAddress",settings.address);set("mapAddress",settings.address);set("schoolPhone",settings.phone);set("schoolEmail",settings.email);set("schoolHours",settings.hours);set("topContact",settings.phone||"Portal Informasi Resmi Sekolah");
    if(settings.logo_url){const logo=$("brandLogo");logo.textContent="";const img=document.createElement("img");img.src=settings.logo_url;img.alt="Logo sekolah";img.style.cssText="width:100%;height:100%;object-fit:contain";logo.append(img)}
-   const phone=(settings.phone||"").replace(/\D/g,"");if(phone.length>=9){$("waLink").href="https://wa.me/"+(phone.startsWith("0")?"62"+phone.slice(1):phone);$("waLink").target="_blank";$("waLink").rel="noopener"}
-   if(settings.address)$("mapLink").href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(settings.school_name+" "+settings.address);
+   const phone=(settings.phone||"").replace(/\D/g,"");if(phone.length>=9&&$("waLink")){$("waLink").href="https://wa.me/"+(phone.startsWith("0")?"62"+phone.slice(1):phone);$("waLink").target="_blank";$("waLink").rel="noopener"}
+   if(settings.address&&$("mapLink"))$("mapLink").href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent((settings.school_name||"SMK Moch Sroedji")+" "+settings.address);
   }
   const all=items||[];
   const announcement=all.filter(x=>x.collection==="announcements"||x.collection==="news").slice(0,4);
-  if(announcement.length){$("announcementTickerText").textContent=announcement.map(x=>x.title).join("  •  ")}
+  if(announcement.length&&$("announcementTickerText")){$("announcementTickerText").textContent=announcement.map(x=>x.title).join("  •  ")}
   const searchItems=all;
   const searchInput=$("siteSearchInput"),searchResults=$("searchResults");
   const runSearch=()=>{const q=(searchInput?.value||"").trim().toLowerCase();if(!q){searchResults?.classList.add("hidden");return}const matches=searchItems.filter(x=>(x.title+" "+(x.summary||"")+" "+(x.content?.body||"")+" "+(x.content?.category||"")+" "+x.collection).toLowerCase().includes(q)).slice(0,8);if(!searchResults)return;searchResults.replaceChildren();if(!matches.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent="Tidak ada informasi yang cocok. Coba kata kunci lain.";searchResults.append(empty)}else matches.forEach(item=>{const b=document.createElement("button");b.type="button";b.className="search-result";const title=document.createElement("b");title.textContent=item.title;const sub=document.createElement("small");sub.textContent=item.collection+" · "+(item.summary||"Informasi sekolah").slice(0,120);b.append(title,sub);b.addEventListener("click",()=>{openDetail(item);searchResults.classList.add("hidden")});searchResults.append(b)});searchResults.classList.remove("hidden")};
@@ -108,7 +108,7 @@ async function loadSite(){
    else if(key==="internships")renderCompact(target,data);
    else if(key==="careers")renderCompact(target,data);
    else if(key==="gallery"){
-    const el=$(target);el.replaceChildren();
+    const el=$(target);if(!el)return;el.replaceChildren();
     const photos=data.filter(x=>x.image_url||x.content?.image_url);
     if(!photos.length){el.innerHTML='<div class="empty-state">Belum ada foto yang diterbitkan.</div>';return}
     photos.forEach(i=>{const tile=document.createElement("button");tile.type="button";tile.className="gallery-item";tile.setAttribute("aria-label","Lihat foto: "+i.title);const img=document.createElement("img");img.src=i.image_url||i.content.image_url;img.alt=i.title;img.loading="lazy";const label=document.createElement("span");label.textContent=i.title;tile.append(img,label);tile.addEventListener("click",()=>openDetail(i));el.append(tile)});
@@ -122,7 +122,7 @@ $("closeContentDialog")?.addEventListener("click",()=>$("contentDialog")?.close(
 $("contentDialog")?.addEventListener("click",e=>{if(e.target===$("contentDialog"))$("contentDialog").close()});
 $("menuToggle")?.addEventListener("click",()=>{const nav=$("mainNav");const open=nav.classList.toggle("open");$("menuToggle").setAttribute("aria-expanded",String(open));$("menuToggle").textContent=open?"×":"☰"});
 $("mainNav")?.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{$("mainNav").classList.remove("open");$("menuToggle")?.setAttribute("aria-expanded","false")}));
-$("year").textContent=new Date().getFullYear();
+if($("year"))$("year").textContent=new Date().getFullYear();
 $("publicForm")?.addEventListener("submit",async e=>{
  e.preventDefault();const feedback=$("formFeedback"),button=e.submitter;button.disabled=true;button.textContent="Mengirim…";
  try{
