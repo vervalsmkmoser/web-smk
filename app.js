@@ -127,7 +127,7 @@ const pageJourneys = {
  "galeri.html":[["Kesiswaan","kesiswaan.html","Lihat kegiatan dan pengembangan siswa."],["Informasi","informasi.html","Baca cerita di balik kegiatan."],["Akademik","akademik.html","Kenali program pembelajaran."]],
  "kontak.html":[["Profil","profil.html","Kenali identitas sekolah."],["Layanan","layanan.html","Kirim pertanyaan atau aspirasi."],["Informasi","informasi.html","Ikuti kabar resmi sekolah."]]
 };
-const slugify = value => (value||"bagian").toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const slugify = value => (value||"bagian").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 const headingWrap = document.querySelector(".page-heading .wrap");
 if (headingWrap) {
  const sections = [...document.querySelectorAll("main section")].filter(section=>section.querySelector("h2"));
