@@ -71,9 +71,35 @@ async function enter(sessionUser){
  currentRole=membership.role;say("Login berhasil sebagai "+membership.role+".");renderNav();await selectModule(activeModule);await loadSettings();await refreshMetrics();
 }
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const btn=e.submitter;btn.disabled=true;try{const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw error;say("Memeriksa hak akses akun…",true)}catch(e){say("Login gagal: "+errText(e),true)}finally{btn.disabled=false}});
+$("forgotPasswordBtn").onclick=async()=>{
+ const email=$("email").value.trim();
+ if(!email){say("Masukkan email akun terlebih dahulu, lalu klik Lupa kata sandi.",true);$("email").focus();return}
+ const btn=$("forgotPasswordBtn");btn.disabled=true;
+ try{
+  const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+"/admin.html"});
+  if(error)throw error;
+  say("Jika email terdaftar, tautan reset kata sandi telah dikirim. Periksa kotak masuk dan folder spam.",true);
+ }catch(e){say("Gagal mengirim tautan reset: "+errText(e),true)}
+ finally{btn.disabled=false}
+};
+$("resetPasswordForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const password=$("newPassword").value,confirmPassword=$("confirmPassword").value;
+ if(password.length<8){say("Kata sandi minimal 8 karakter.",true);return}
+ if(password!==confirmPassword){say("Konfirmasi kata sandi tidak sama.",true);return}
+ const btn=e.submitter;btn.disabled=true;
+ try{
+  const {error}=await db.auth.updateUser({password});
+  if(error)throw error;
+  say("Kata sandi berhasil diperbarui. Silakan masuk menggunakan kata sandi baru.",true);
+  $("resetPasswordPanel").classList.add("hidden");$("loginForm").classList.remove("hidden");$("resetPasswordForm").reset();
+  await db.auth.signOut();
+ }catch(e){say("Gagal memperbarui kata sandi: "+errText(e),true)}
+ finally{btn.disabled=false}
+});
 $("logoutBtn").onclick=async()=>{await db.auth.signOut();location.reload()};
 if(!db){say("Supabase belum dikonfigurasi. Periksa supabase-config.js.",true)}else{
- db.auth.onAuthStateChange((_event,session)=>{if(session?.user)queueMicrotask(()=>enter(session.user).catch(e=>say("Gagal memuat dashboard: "+errText(e))))});
+ db.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){ $("loginPanel").classList.remove("hidden");$("loginForm").classList.add("hidden");$("resetPasswordPanel").classList.remove("hidden");say("Tautan pemulihan valid. Silakan buat kata sandi baru.",true);return}if(session?.user)queueMicrotask(()=>enter(session.user).catch(e=>say("Gagal memuat dashboard: "+errText(e))))});
  db.auth.getSession().then(({data,error})=>{if(error)say(errText(error),true);if(data?.session?.user)enter(data.session.user).catch(e=>say(errText(e)))});
 }
 
